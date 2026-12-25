@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stella Application Desk</title>
+<meta name="description" content="Stella Application Desk：美國大學申請工作台。請用顧問登記的 Google 帳號登入。">
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+/* 版面：首頁是待辦卡片，點進去是單欄、一次一件事的畫面，主要按鈕固定在底部。角色色沿用活動總表：學生黃、顧問橘、Editor 藍。 */
+:root{--bg:#f2f4f1;--panel:#fff;--ink:#1b2a2a;--muted:#5c6b6a;--line:#d7dedb;--accent:#0d6b67;--accent-ink:#fff;
+ --stu:#fbe9a9;--con:#f8cdb0;--edi:#c3dcf3;--ok:#cfe6c8;--bad:#b3261e;--bad-bg:#fbe2df;
+ --body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#131919;--panel:#1c2424;--ink:#e6eeec;--muted:#98a8a6;--line:#303d3c;--accent:#56c5bd;--accent-ink:#06201f;--stu:#4d4216;--con:#53301c;--edi:#1d3a57;--ok:#23402a;--bad:#ff8a80;--bad-bg:#4a1f1c}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#131919;--panel:#1c2424;--ink:#e6eeec;--muted:#98a8a6;--line:#303d3c;--accent:#56c5bd;--accent-ink:#06201f;--stu:#4d4216;--con:#53301c;--edi:#1d3a57;--ok:#23402a;--bad:#ff8a80;--bad-bg:#4a1f1c}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.65 var(--body);display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3,p{margin:0}h1,h2,h3{text-wrap:balance}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.brand{font-weight:700}
+.who{color:var(--muted);font-size:14px}
+.proto{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;border:1px dashed var(--muted);border-radius:8px;padding:4px 8px;font-size:13px;color:var(--muted)}
+.link{border:0;background:transparent;color:var(--accent);text-decoration:underline;font-size:13px;padding:0}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--panel);padding:4px 12px;border-right:1px solid var(--line);color:var(--ink)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:500}
+nav{background:var(--panel);border-bottom:1px solid var(--line);padding:0 16px;display:flex;gap:4px;overflow-x:auto}
+nav a{padding:10px 12px;text-decoration:none;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap}
+nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:500}
+</style>
+<div class="gate" id="gate">
+  <div class="gate-card">
+    <svg aria-hidden="true" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#B8892B" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg>
+    <h1>Stella Application Desk</h1>
+    <p class="hint">美國大學申請工作台</p>
+    <div id="gbtn"></div>
+    <p id="gate-msg" class="hint" role="status"></p>
+    <p class="hint">請用顧問登記的那個 Google 帳號登入。學校發的帳號可能被學校擋下，建議用個人 Gmail。</p>
+  </div>
+</div>
+<aside id="side" hidden>
+  <div class="bar-top">
+    <span class="brand"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E4C277" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg><span>Stella Application Desk</span></span>
+    <span class="who" id="who"></span>
+  </div>
+  <nav id="nav" aria-label="主要頁面"></nav>
+  <div class="side-foot"><span id="sync" class="sync" role="status"></span><button type="button" class="link" data-x="signout">登出</button></div>
+</aside>
+
+<style>
+main{flex:1;min-height:0;overflow:auto;padding:20px 16px 0}
+.wrap{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding-bottom:24px}
+.wrap.wide{max-width:1040px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sb{justify-content:space-between}
+.hint{font-size:14px;color:var(--muted)}
+.hint.bad{color:var(--bad)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.flash{background:var(--ok);border-radius:10px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.btn{border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:10px;padding:10px 18px;font-weight:500;min-height:44px;text-decoration:none;display:inline-flex;align-items:center}
+.btn.sec{background:var(--panel);color:var(--accent)}
+.btn.sm{padding:4px 12px;min-height:32px;font-size:14px;font-weight:400}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:13px;white-space:nowrap}
+.pill.stu{background:var(--stu)}.pill.con{background:var(--con)}.pill.edi{background:var(--edi)}.pill.ok{background:var(--ok)}.pill.none{border:1px dashed var(--muted);color:var(--muted)}
+.tag{font-size:13px;border:1px solid var(--line);border-radius:5px;padding:0 6px;color:var(--muted);background:var(--panel)}
+.tag.bad{color:var(--bad);border-color:var(--bad)}
+.todo{background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.todo.stu{border-left-color:var(--stu)}.todo.con{border-left-color:var(--con)}.todo.edi{border-left-color:var(--edi)}
+.todo>div{flex:1 1 260px;min-width:0}
+.todo .what{font-size:13px;color:var(--muted)}
+.todo h3{font-size:18px}
+.line-btn{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 14px}
+.empty{color:var(--muted);padding:22px;text-align:center;border:1px dashed var(--line);border-radius:12px}
+.sec-h{font-size:16px;margin-top:8px}
+</style>
+<style>
+.back{border:0;background:transparent;color:var(--accent);padding:0;align-self:flex-start}
+.steps{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:0;padding:0;font-size:13px}
+.steps li{border:1px solid var(--line);border-radius:999px;padding:0 9px;color:var(--muted)}
+.steps li.done{background:var(--panel)}
+.steps li.now{color:var(--ink);font-weight:500;border-color:transparent}
+.steps li.now.stu{background:var(--stu)}.steps li.now.con{background:var(--con)}.steps li.now.edi{background:var(--edi)}
+section.sec{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+section.sec>h3{font-size:18px}
+section.sec>h3 small{font-weight:400;font-size:14px;color:var(--muted)}
+.note{border-radius:10px;padding:10px 14px}
+.note b{display:block;font-size:13px;font-weight:500}
+.note.fb{background:var(--con)}
+.note.dir{background:var(--bg);border:1px solid var(--line)}.note.dir b{color:var(--muted)}
+.fld{display:flex;flex-direction:column;gap:5px;min-width:0}
+.fld .lb{font-weight:500}
+.fld .lb .opt{font-weight:400;color:var(--muted);font-size:14px}
+.fld .tip{font-size:14px;color:var(--muted)}
+.fld input,.fld select,.fld textarea{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.fld textarea{resize:vertical;line-height:1.6}
+.fld [readonly],.fld select[disabled]{background:var(--bg);color:var(--muted)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 14px;min-height:38px}
+.opts button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.opts button[disabled]{opacity:.6;cursor:default}
+.cnt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.cnt .track{flex:1 1 80px;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.cnt .track i{display:block;height:100%;background:var(--accent)}
+.cnt.over{color:var(--bad);font-weight:500}.cnt.over .track i{background:var(--bad)}
+.over-field{border-color:var(--bad)!important;background:var(--bad-bg)!important}
+.ref{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.ref b{display:block;font-size:13px;color:var(--muted);font-weight:500}
+dl{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px}
+dt{color:var(--muted);font-size:14px}dd{margin:0}
+details>summary{cursor:pointer;color:var(--accent)}
+details[open]>summary{margin-bottom:10px}
+.bar{position:sticky;bottom:0;background:var(--panel);border-top:1px solid var(--line);margin:0 -16px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center}
+.bar .why{flex-basis:100%;text-align:center}
+table{border-collapse:collapse;width:100%;background:var(--panel)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;font-size:15px}
+th{font-weight:500;font-size:14px;color:var(--muted);background:var(--bg)}
+td .link{font-size:15px;text-align:left}
+.scroll{overflow-x:auto;border-radius:10px}
+.out{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.out .line{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:8px;align-items:start}
+.out .k{color:var(--muted);font-size:14px}
+.copy{border:1px solid var(--accent);color:var(--accent);background:var(--panel);border-radius:8px;padding:2px 12px;min-height:32px}
+@media (max-width:560px){.out .line{grid-template-columns:minmax(0,1fr) auto}.out .k{grid-column:1/-1}}
+.school{display:block;margin-bottom:3px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 14px;min-height:38px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rank{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:rk}
+.rank li{counter-increment:rk;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:flex-start}
+.rank li::before{content:counter(rk);order:1;font:500 18px/1.5 var(--mono);min-width:26px;text-align:right;color:var(--accent)}
+.rank .grip{order:0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font-size:20px;line-height:1.35;padding:0 6px;color:var(--muted);border-radius:6px}
+.rank .rk-body{order:2;flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.rank .rk-text{font-size:15px}
+.rank .mv{order:3;display:flex;flex-direction:column;gap:4px}
+.rank .mv button{border:1px solid var(--line);background:var(--panel);border-radius:6px;width:34px;height:30px}
+.rank .mv button[disabled]{opacity:.35}
+.rank li.dragging{border-color:var(--accent);box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.rank.cap5 li:nth-child(n+6),.rank.cap10 li:nth-child(n+11),.rank.cap20 li:nth-child(n+21){opacity:.55}
+.rank.cap5 li:nth-child(6),.rank.cap10 li:nth-child(11),.rank.cap20 li:nth-child(21){margin-top:10px;border-top:3px dashed var(--bad)}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:14px}
+</style>
+<style>
+/* 多位學生、Essay 連結、選校編輯、故事庫、轉出文件 */
+.who select,.proto select,.dash select{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+nav a[data-view="all"]{border-right:1px solid var(--line);margin-right:6px;padding-right:16px}
+nav a[hidden]{display:none}
+.grp{display:flex;flex-direction:column;gap:8px}
+.grp-h{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;justify-content:space-between;margin-top:10px}
+.grp-h h3{font-size:18px}
+.out .link,.sch .link,.sec .link,.topic .link{font-size:14px}
+.docbox{flex:1 1 100%}
+.docbox .link{align-self:flex-start}
+.docrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.docrow input{flex:1 1 220px;width:auto;min-width:0}
+#sch-sum{display:flex;flex-direction:column;gap:14px}
+.sch-head,.sch{display:grid;grid-template-columns:minmax(160px,1fr) 108px 108px 156px;gap:8px;align-items:center}
+.sch-head{padding:0 13px;font-size:14px;color:var(--muted)}
+.sch{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.sch input,.sch select{width:100%;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px}
+.sch .foot{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between}
+@media (max-width:620px){.sch{grid-template-columns:1fr 1fr}.sch .nm{grid-column:1/-1}.sch-head{display:none}}
+.gone{padding:6px 0}
+.line-btn.tall{align-items:flex-start;text-align:left}
+.topic{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.topic>div{flex:1 1 260px;min-width:0}
+.cm{border-left:4px solid var(--line);padding:2px 0 2px 12px;display:flex;flex-direction:column;gap:2px}
+.cm.con{border-left-color:var(--con)}.cm.stu{border-left-color:var(--stu)}
+.pre{white-space:pre-wrap}
+.own{border:1px dashed var(--muted);border-radius:8px;padding:6px 12px;font-size:14px}
+.own[open]>summary{margin-bottom:4px}
+.own ul{margin:0;padding-left:20px}
+.dash{min-width:900px}.dash td{vertical-align:middle}.dash th,.dash .tag{white-space:nowrap}
+.paper{background:#fff;color:#111;border:1px solid var(--line);border-radius:8px;padding:24px;overflow-x:auto;font-size:14px;line-height:1.6}
+.paper h1{font-size:22px;margin:0 0 6px}.paper h2{font-size:18px;margin:22px 0 6px}.paper h3{font-size:15px;margin:14px 0 4px}.paper p{margin:6px 0}
+.paper table{background:#fff}.paper th,.paper td{font-size:14px;color:#111}.paper a{color:#0b57d0}
+</style>
+<style>
+/* 設計方向 A「學院藍」：深海軍藍、暖金細線、襯線標題。電腦是左側選單，手機是上方標題列加底部分頁。 */
+:root{--bg:#F3F5F9;--panel:#FFFFFF;--ink:#0F2242;--muted:#4A5872;--line:#D5DCE8;--accent:#14356B;--accent-ink:#FFFFFF;
+ --stu:#FBF3DF;--con:#DDE7F6;--edi:#FFFFFF;--ok:#E3F1E5;--bad:#9B1C1C;--bad-bg:#FBEAEA;--navy:#0E2547;--gold:#B8892B;--gold-ink:#7E5608;
+ --serif:"Noto Serif TC","Songti TC","PMingLiU",serif}
+html{color-scheme:light}
+body{display:grid;grid-template-columns:232px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+h1,h2,h3,.brand{font-family:var(--serif);font-weight:700}
+.wrap h2{font-size:26px;line-height:1.3}
+.num{font-family:var(--body)}
+main{grid-column:2;padding:28px 28px 0}
+main[hidden],#side[hidden]{display:none}
+#side{grid-column:1;background:var(--navy);color:#fff;display:flex;flex-direction:column;gap:16px;padding:22px 14px;overflow-y:auto}
+.bar-top{display:flex;flex-direction:column;gap:10px;padding:0 6px 16px;border-bottom:1px solid var(--gold)}
+.brand{display:flex;align-items:center;gap:10px;font-size:17px;letter-spacing:.02em;color:#fff;line-height:1.3}
+.who{color:#B8C6DF;font-size:13px;display:flex;flex-direction:column;gap:10px}
+.who label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;letter-spacing:.08em}
+.who select{min-height:40px;padding:0 10px;border-radius:6px;border:1px solid #5B76A8;background:var(--accent);color:#fff;font-size:15px;width:100%;letter-spacing:0;font-weight:400}
+nav{background:transparent;border:0;padding:0;display:flex;flex-direction:column;gap:2px;overflow:visible}
+nav a{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 12px;border-radius:6px;color:#fff;border:0;font-size:15px;text-decoration:none;white-space:nowrap}
+nav a svg{flex:none}
+nav a:hover{color:#E4C277}
+nav a[aria-current="page"]{background:#fff;color:var(--navy);font-weight:700;border:0}
+nav a[data-view="all"]{border-right:0;margin-right:0;padding-right:12px}
+nav .sep{height:1px;background:#3B5688;margin:8px 4px}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;align-items:flex-start;gap:8px;font-size:13px;color:#B8C6DF;padding:0 6px}
+.side-foot .link{color:#fff;font-size:13px}
+.sync.bad{color:#FFD9A8;font-weight:700}
+@media (max-width:860px){
+ body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+ #side{display:contents}
+ .bar-top{grid-row:1;grid-column:1;background:var(--navy);border-bottom:3px solid var(--gold);padding:10px 16px;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 12px}
+ .brand{font-size:16px}
+ .who{flex:1 1 100%;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 12px}
+ .who label{flex-direction:row;align-items:center}
+ .who select{width:auto;min-height:36px}
+ main{grid-column:1;grid-row:2;padding:18px 16px 0}
+ nav{grid-row:3;grid-column:1;flex-direction:row;background:#fff;border-top:1px solid #C9D2E0;padding:4px 4px 6px;overflow-x:auto;gap:0}
+ nav a{flex:1 0 60px;flex-direction:column;justify-content:center;gap:2px;min-height:52px;padding:4px 2px;font-size:11px;color:var(--muted);border-radius:8px}
+ nav a:hover{color:var(--accent)}
+ nav a[aria-current="page"]{background:transparent;color:var(--accent)}
+ nav .sep{display:none}
+ .side-foot{grid-row:1;grid-column:1;justify-self:end;align-self:start;flex-direction:row;align-items:center;gap:12px;padding:12px 16px 0;margin:0;z-index:1}
+}
+/* 元件 */
+.btn{border-radius:6px;font-weight:700}
+.btn.sm{font-weight:700}
+.link{font-weight:500}
+.flash{border-radius:8px;border:1px solid #A9D1B0}
+.flash.bad{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.pill{border-radius:4px;padding:1px 8px;font-size:12px;font-weight:700;border:1px solid transparent}
+.pill.stu{color:var(--gold-ink);border-color:#E4C277}
+.pill.con{color:var(--accent);border-color:#B9CBE6}
+.pill.edi{color:var(--accent);border-color:var(--accent)}
+.pill.ok{color:#1E5B2E;border-color:#A9D1B0}
+.pill.none{border:1px solid #A9B5C9}
+.pill.me{background:var(--accent);color:#fff;border-color:var(--accent)}
+.tag{border-radius:4px}
+.todo{border-left:1px solid var(--line);border-radius:8px;padding:16px}
+.todo.stu,.todo.con,.todo.edi{border-left-color:var(--line)}
+.todo .what{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--gold-ink)}
+.todo h3{font-size:17px;line-height:1.45}
+.line-btn,.empty,.out,.sch,.topic,.rank li,section.sec{border-radius:8px}
+.sec-h{font-size:15px;display:flex;align-items:center;gap:10px}
+.sec-h::after{content:"";flex:1;height:1px;background:#C9D2E0}
+.steps li.now{background:var(--accent)!important;color:#fff}
+.note.fb{background:var(--stu);border:1px solid #E4C277}
+.note.fb b{color:var(--gold-ink);font-weight:700}
+.note.dir{background:#E9EFF8;border:0}.note.dir b{color:var(--accent);font-weight:700}
+.fld .lb{font-weight:700}
+.fld input,.fld select,.fld textarea,.sch input,.sch select,.ppl input,.ppl select{border-color:#A9B5C9;border-radius:6px}
+.opts button[aria-pressed="true"],.chip[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+th{background:#EEF2F8;font-weight:700;font-size:13px}
+.tile .num{font-family:var(--serif);font-weight:700;font-size:18px;color:var(--accent)}
+.rank li::before{font-family:var(--serif);font-weight:700}
+.grp-h{border-top:1px solid #C9D2E0;padding-top:14px}
+.grp-h .hint{font-weight:700;color:var(--gold-ink)}
+/* 登入畫面 */
+.gate{position:fixed;inset:0;z-index:10;background:var(--navy);display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto}
+.gate[hidden]{display:none}
+.gate-card{background:#fff;border-radius:10px;border-top:4px solid var(--gold);padding:36px 28px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center}
+.gate-card h1{font-size:26px;line-height:1.3;color:var(--navy)}
+#gbtn{min-height:44px;display:flex;justify-content:center}
+#gate-msg.bad{color:var(--bad);font-weight:500}
+/* 名單 */
+.ppl{display:grid;grid-template-columns:minmax(110px,1fr) 84px minmax(190px,1.5fr) 130px auto;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.ppl input,.ppl select{width:100%;min-width:0;min-height:40px;background:var(--panel);border:1px solid #A9B5C9;padding:8px 10px}
+.ppl.off{opacity:.6}
+.ppl-head{display:grid;grid-template-columns:minmax(110px,1fr) 84px minmax(190px,1.5fr) 130px auto;gap:8px;padding:0 13px;font-size:13px;color:var(--muted);font-weight:700}
+.ppl-head span:last-child,.ppl .link{min-width:64px}
+@media (max-width:700px){.ppl{grid-template-columns:1fr 1fr}.ppl .wide2{grid-column:1/-1}.ppl-head{display:none}}
+/* 列印：只印總表 */
+@media print{body.print-paper{display:block;background:#fff}body.print-paper #side,body.print-paper .gate,body.print-paper .wrap>*:not(.paper){display:none!important}
+ body.print-paper main{overflow:visible;padding:0}body.print-paper .wrap{max-width:none;padding:0}body.print-paper .paper{border:0;padding:0;font-size:11pt}}
+</style>
+<main id="view" hidden></main>
+
+<script>
+const CAP={uc:20,act:10,hon:5}, LIST={uc:"UC",act:"Common App Activities",hon:"Common App Honors"};
+const LIM={ucName:60,ucExtra:250,ucDraft:350,ucFinal:350,caPos:50,caOrg:100,caDraft:150,caFinal:150};
+const LBL={ucName:"UC 名稱",ucExtra:"UC 補充說明",ucDraft:"UC 描述",ucFinal:"UC 定稿",caPos:"Common App 職位",caOrg:"Common App 組織或標題",caDraft:"Common App 描述",caFinal:"Common App 定稿"};
+const STATUS=["學生填寫中","待顧問回饋","學生修改中","待 Editor 潤稿","待學生確認","定稿","已填入系統"];
+const TURN={"學生填寫中":"學生","待顧問回饋":"顧問","學生修改中":"學生","待 Editor 潤稿":"Editor","待學生確認":"學生"};
+const STEPS=[["記錄","學生"],["選用","顧問"],["寫稿","學生"],["看稿","顧問"],["潤稿","Editor"],["確認定稿","學生"],["排順序","顧問"],["貼進系統","學生"]];
+const CLS={"學生":"stu","顧問":"con","Editor":"edi"};
+const TYPES=["獎項","學術","社團","領導","志工","實習／工作","運動","藝術／音樂","單次活動","其他"];
+const TIMING=["學期中","寒暑假","全年"], LEVELS=["School","City/Community","State/Regional","National","International"];
+const UC_CATS=["Award or honor","Educational preparation program","Extracurricular activity","Other coursework","Volunteer / Community service","Work experience"];
+const CA_TYPES=["Academic","Art","Athletics: Club","Athletics: JV/Varsity","Career Oriented","Community Service (Volunteer)","Computer/Technology","Cultural","Dance","Debate/Speech","Environmental","Family Responsibilities","Foreign Exchange","Foreign Language","Internship","Journalism/Publication","Junior R.O.T.C.","LGBT","Music: Instrumental","Music: Vocal","Religious","Research","Robotics","School Spirit","Science/Math","Social Justice","Student Govt./Politics","Theater/Drama","Work (Paid)","Other Club/Activity"];
+const PLANS=["Rolling","ED","REA","EA","UC","ED II","RD"], TIERS=["Dream","Target","Safety"];
+const FACT_KEYS=["name","type","org","role","grades","timing","hpw","wpy","level","elig","facts"];
+const DRAFT_KEYS=["ucName","ucExtra","ucDraft","caPos","caOrg","caDraft"];
+const PICK_KEYS=["uc","ucCat","caKind","caType","angleUC","angleCA"], FB_KEYS=["fbUC","fbCA"];
+const VIEWS=["home","task","activities","ranking","essays","schools","output","stories","story","all","handoff","sheet"];
+const PER=["acts","rank","rankOK","essays","stories","schools"];
+const SYS={ca:"Common App",uc:"UC"};
+const ELBL={"學生填寫中":"寫稿","待顧問回饋":"看稿","學生修改中":"修改","待 Editor 潤稿":"潤稿","待學生確認":"確認定稿","定稿":"貼進系統"};
+const SLBL={"學生填寫中":"寫故事","待顧問回饋":"看故事","學生修改中":"補充故事"};
+/* 故事的常見方向：q 是給學生的引導問題，use 是常對應的題目 */
+let TOPICS=[
+ {n:"挑戰與挫折",q:"你遇過最難的一件事是什麼？當時怎麼處理？之後有什麼不一樣？",use:"Common App 第 2 題、UC 第 5 題"},
+ {n:"領導與帶人",q:"你什麼時候帶著別人完成一件事，或解決了一群人之間的問題？",use:"UC 第 1 題"},
+ {n:"社群與貢獻",q:"你讓學校或哪個團體變得更好了嗎？你做了什麼？",use:"UC 第 7 題、各校 community 題"},
+ {n:"身分與背景",q:"哪個背景、身分或成長經驗，少了它就說不清楚你是誰？",use:"Common App 第 1 題、各校 diversity 題"},
+ {n:"學術興趣",q:"哪個科目或問題讓你在課堂外自己去多學？你怎麼學的？",use:"UC 第 6 題、Common App 第 6 題、Why major"},
+ {n:"創意",q:"你用過什麼不一樣的方法做事或解決問題？",use:"UC 第 2 題"},
+ {n:"才能與專長",q:"你最拿手的事是什麼？怎麼練出來的？",use:"UC 第 3 題"},
+ {n:"教育機會與阻礙",q:"你把握過什麼學習機會，或克服過什麼學習上的阻礙？",use:"UC 第 4 題"},
+ {n:"成長與轉變",q:"哪件事讓你看自己或看別人的方式變了？",use:"Common App 第 5 題"},
+ {n:"質疑與想法改變",q:"你什麼時候質疑過一個想法或做法？後來怎麼樣？",use:"Common App 第 3 題"},
+ {n:"感謝",q:"誰為你做過一件讓你意外又感謝的事？這件事怎麼影響你？",use:"Common App 第 4 題"}
+];
+const MAIN_ESSAY="主文書（題目自選）", etypes=()=>[MAIN_ESSAY,"為什麼選這所學校","為什麼選這個科系",...TOPICS.map(t=>t.n),"其他"];
+/* 看稿提醒的文字不放在網頁裡：登入的人是顧問本人時，後端才會把它傳過來。 */
+const blank=id=>({id,name:"",type:"",org:"",role:"",grades:[],timing:"",hpw:"",wpy:"",level:"",elig:"",facts:"",uc:false,ucCat:"",caKind:"",caType:"",angleUC:"",angleCA:"",ucName:"",ucExtra:"",ucDraft:"",ucFinal:"",caPos:"",caOrg:"",caDraft:"",caFinal:"",status:"學生填寫中",fbUC:"",fbCA:"",stuNote:"",skip:false,at:""});
+
+let S, lastKey="";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const act=()=>S.acts.find(a=>a.id===S.sel);
+const has=v=>String(v??"").trim()!=="";
+const inUC=a=>!!a.uc, isHon=a=>a.caKind==="honors", isAct=a=>a.caKind==="activities";
+/* 多位學生：每位學生的活動、順序、essay、故事、選校各自一份。S.acts 這些名字永遠指向「目前這位學生」的那一份。 */
+const cur=()=>S.students.find(x=>x.id===S.cur)||myStudents()[0]||EMPTY;
+function bind(o){PER.forEach(k=>Object.defineProperty(o,k,{get(){return cur()[k];},set(v){cur()[k]=v;},enumerable:false,configurable:true}));return o;}
+function withStu(id,fn){const k=S.cur;S.cur=id;try{return fn();}finally{S.cur=k;}}
+/* 誰看得到誰：學生只有自己；Editor 只有配給自己的學生；顧問全部。正式網站這一段要在伺服器判斷。 */
+const myStudents=()=>S.students.filter(s=>!s.archived);
+const edName=id=>(S.editors.find(e=>e.id===id)||{}).name||id||"還沒指定";
+const isOwner=()=>!!S.me&&S.me.role==="owner";
+const today=()=>new Date().toISOString().slice(0,10);
+const mdNow=()=>{const d=new Date();return (d.getMonth()+1)+"/"+d.getDate();};
+const days=x=>x&&x.at?Math.max(0,Math.round((Date.now()-new Date(x.at+"T00:00:00Z").getTime())/864e5)):null;
+const md=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d||"");return m?(+m[2])+"/"+(+m[3]):"";};
+const okUrl=u=>/^https:\/\/[^\s"'<>]+$/i.test(String(u||"").trim());
+const cut=(s,n)=>{s=String(s||"");return s.length>n?s.slice(0,n)+"…":s;};
+const nextId=l=>Math.max(0,...l.map(x=>x.id))+1;
+const school=id=>S.schools.find(s=>s.id===id);
+const live=()=>S.schools.filter(s=>!s.drop);
+const sname=s=>s&&has(s.name)?s.name.trim():"（還沒填校名）";
+const members=k=>live().filter(s=>k==="uc"?s.plan==="UC":s.plan!=="UC");
+const minDue=l=>l.map(s=>s.due).filter(Boolean).sort()[0]||"";
+/* Essay 依學校分組，校名和截止日直接讀選校清單。Common App 主文書和 UC 四題是多所學校共用，清單裡有這類學校才出現。 */
+function groups(){
+  const g=[];
+  ["ca","uc"].forEach(k=>{const m=members(k);if(m.length)g.push({key:"sys:"+k,name:SYS[k],sub:m.map(sname).join("、")+" 共用",due:minDue(m),list:S.essays.filter(e=>e.sys===k)});});
+  live().forEach(s=>{const list=S.essays.filter(e=>e.sid===s.id);if(s.plan!=="UC"||list.length)g.push({key:"s:"+s.id,name:sname(s),school:s,due:s.due,list});});
+  return g.sort((a,b)=>(a.due||"9").localeCompare(b.due||"9"));
+}
+const vis=()=>groups().flatMap(g=>g.list);
+function syncEssays(){
+  if(!isOwner())return; /* 共用題目只由顧問這邊建立，免得兩個人同時各建一份 */
+  const add=o=>S.essays.push(Object.assign({id:nextId(S.essays),sys:"",sid:null,prompt:"",limit:"",type:"",story:null,status:"",doc:"",at:""},o));
+  if(members("ca").length&&!S.essays.some(e=>e.sys==="ca"))add({sys:"ca",prompt:"Personal essay：七題選一",limit:650,type:MAIN_ESSAY});
+  if(members("uc").length&&!S.essays.some(e=>e.sys==="uc"))["一","二","三","四"].forEach(n=>add({sys:"uc",prompt:"PIQ 第"+n+"篇",limit:350}));
+}
+const eWhere=e=>e.sys?SYS[e.sys]:sname(school(e.sid));
+const eDue=e=>e.sys?minDue(members(e.sys)):(school(e.sid)||{}).due||"";
+const eturn=e=>e.status==="定稿"?"學生":TURN[e.status]||"";
+const eDone=e=>e.status==="定稿"||e.status==="已填入系統";
+const rp=(who,label)=>`<span class="pill ${CLS[who]}${who===S.role?" me":""}">${who===S.role?"輪到你":"在"+who+"手上"}：${label}</span>`;
+function epill(e){return !e.status?'<span class="pill none">還沒開始</span>':e.status==="已填入系統"?'<span class="pill ok">已填入系統</span>':rp(eturn(e),ELBL[e.status]);}
+function eSum(l){if(!l.length)return "還沒有題目";const d=l.filter(eDone).length,n=l.filter(e=>!e.status).length;return `${l.length} 題，${d} 題定稿${n?`，${n} 題還沒開始`:""}`;}
+const story=()=>S.stories.find(s=>s.id===S.story);
+const sById=id=>S.stories.find(s=>s.id===id);
+const sTitle=s=>has(s.title)?s.title.trim():"（還沒取標題的故事）";
+const sturn=s=>TURN[s.status]||"";
+function spill(s){return s.status==="可以用"?'<span class="pill ok">可以用</span>':s.status==="先不用"?'<span class="pill none">先不用</span>':rp(sturn(s),SLBL[s.status]);}
+const usedBy=s=>vis().filter(e=>e.story===s.id);
+function remind(keys){if(!isOwner())return "";const it=[...new Set(keys.flatMap(k=>(S.reminders||{})[k]||[]))];
+  return it.length?`<details class="own"><summary>看稿提醒 <span class="hint">只有你看得到</span></summary><ul>${it.map(x=>`<li>${x}</li>`).join("")}</ul></details>`:"";}
+
+/* 順序不存在活動上，而是三份各自獨立的清單：UC、Common App Activities、Common App Honors */
+const MEM={uc:inUC,act:isAct,hon:isHon};
+const listsOf=a=>Object.keys(MEM).filter(k=>MEM[k](a));
+function sync(){for(const k in MEM){const ids=S.acts.filter(a=>MEM[k](a)&&!a.skip).map(a=>a.id), old=S.rank[k]||[];
+  const next=old.filter(id=>ids.includes(id)).concat(ids.filter(id=>!old.includes(id)));
+  if(next.some(id=>!old.includes(id)))S.rankOK[k]=false;
+  S.rank[k]=next;}}
+const pos=(a,k)=>S.rank[k].indexOf(a.id)+1;
+const ranked=a=>listsOf(a).every(k=>S.rankOK[k]);
+const byRank=k=>S.rank[k].map(id=>S.acts.find(a=>a.id===id)).filter(Boolean);
+const chosen=a=>inUC(a)||isHon(a)||isAct(a);
+const title=a=>has(a.name)?a.name.trim():"（還沒命名的活動）";
+const gtxt=a=>a.grades.length?"G"+a.grades.join(", "):"年級未填";
+const award=a=>a.type==="獎項"||a.ucCat==="Award or honor"||has(a.level)||has(a.elig);
+
+/* 流程：狀態加上「顧問選了沒」決定現在是七步裡的哪一步 */
+const drafted=a=>["ucName","ucDraft","caOrg","caDraft"].some(k=>has(a[k]));
+function stage(a){
+  if(a.skip) return 0;
+  switch(a.status){
+    case "學生填寫中": case "學生修改中": return chosen(a)?3:1;
+    case "待顧問回饋": return chosen(a)&&drafted(a)?4:2;
+    case "待 Editor 潤稿": return 5;
+    case "待學生確認": return 6;
+    case "定稿": return ranked(a)?8:7;
+    default: return 9;
+  }
+}
+const turn=a=>{const s=stage(a);return s>=1&&s<=8?STEPS[s-1][1]:"";};
+function pill(a){const s=stage(a);
+  if(s===0) return '<span class="pill none">只留紀錄</span>';
+  if(s===9) return '<span class="pill ok">已填入系統</span>';
+  const who=STEPS[s-1][1];
+  return `<span class="pill ${CLS[who]}${who===S.role?" me":""}">${who===S.role?"輪到你":"在"+who+"手上"}：${STEPS[s-1][0]}</span>`;}
+const overKeys=a=>Object.keys(LIM).filter(k=>(a[k]||"").length>LIM[k]);
+function need(a){const s=stage(a),m=[];
+  if(s===1){if(!has(a.name))m.push("活動名稱");if(!a.grades.length)m.push("年級");if(!has(a.facts))m.push("你做了什麼");}
+  if(s===3){if(inUC(a)){if(!has(a.ucName))m.push("UC 名稱");if(!has(a.ucDraft))m.push("UC 描述");}
+    if(isAct(a)){if(!has(a.caOrg))m.push("Common App 組織名稱");if(!has(a.caDraft))m.push("Common App 描述");}
+    if(isHon(a)&&!has(a.caOrg))m.push("Honor 標題");}
+  if(s===5){if(inUC(a)&&has(a.ucDraft)&&!has(a.ucFinal))m.push("UC 定稿");if(isAct(a)&&has(a.caDraft)&&!has(a.caFinal))m.push("Common App 定稿");}
+  return m;}
+function canEdit(a,k){const s=stage(a);
+  if(S.role==="學生") return (s===1&&FACT_KEYS.includes(k))||(s===3&&(FACT_KEYS.includes(k)||DRAFT_KEYS.includes(k)))||(s===6&&k==="stuNote");
+  if(S.role==="顧問") return FB_KEYS.includes(k)?s===4:PICK_KEYS.includes(k)&&s!==9;
+  return s===5&&(k==="ucFinal"||k==="caFinal");}
+function picked(a){return listsOf(a).map(k=>LIST[k]+(S.rankOK[k]?" 第 "+pos(a,k)+" 項":""));}
+
+/* 欄位元件 */
+function cntText(k,len){const d=LIM[k]-len;return d>=0?`還可以寫 ${d} 個字元`:`超過 ${-d} 個字元，要刪`;}
+function cnt(k,len){const lim=LIM[k],p=Math.min(100,Math.round(len/lim*100));
+  return `<div class="cnt${len>lim?" over":""}" id="c-${k}"><span class="track"><i style="width:${p}%"></i></span><span class="t">${cntText(k,len)}</span><span class="num">${len}/${lim}</span></div>`;}
+function fld(a,k,label,o={}){
+  const v=a[k]??"",ro=!canEdit(a,k),lim=LIM[k],cls=(lim&&String(v).length>lim)?' class="over-field"':"";
+  const box=o.rows?`<textarea id="f-${k}" data-f="${k}" rows="${o.rows}"${ro?" readonly":""}${cls} placeholder="${esc(o.ph||"")}">${esc(v)}</textarea>`
+    :o.opts?`<select id="f-${k}" data-f="${k}"${ro?" disabled":""}><option value="">請選擇</option>${o.opts.map(x=>`<option${x==v?" selected":""}>${esc(x)}</option>`).join("")}</select>`
+    :`<input id="f-${k}" data-f="${k}" value="${esc(v)}"${o.num?' type="number" min="0" inputmode="numeric"':""}${ro?" readonly":""}${cls} placeholder="${esc(o.ph||"")}">`;
+  return `<label class="fld"><span class="lb">${label}${o.optional?' <span class="opt">可以之後再補</span>':""}</span>${o.tip?`<span class="tip">${o.tip}</span>`:""}${box}${lim?cnt(k,String(v).length):""}${o.after||""}</label>`;
+}
+function pick(a,k,label,opts,o={}){const ro=!canEdit(a,k);
+  return `<div class="fld"><span class="lb">${label}${o.optional?' <span class="opt">可以之後再補</span>':""}</span><div class="opts">${opts.map(x=>{const [v,t]=Array.isArray(x)?x:[x,x];return `<button type="button" data-set="${k}" data-val="${esc(v)}" aria-pressed="${a[k]===v}"${ro?" disabled":""}>${esc(t)}</button>`}).join("")}</div>${o.after||""}</div>`;}
+function gradeOpts(a){const ro=!canEdit(a,"grades");
+  return `<div class="fld"><span class="lb">哪幾個年級參加？</span><span class="tip">可以複選。暑假的活動算在剛讀完的那個年級。</span><div class="opts">${[9,10,11,12].map(g=>`<button type="button" data-g="${g}" aria-pressed="${a.grades.includes(g)}"${ro?" disabled":""}>G${g}</button>`).join("")}</div></div>`;}
+const fbNote=(a,k,sys)=>!canEdit(a,k)&&has(a[k])?`<div class="note fb"><b>顧問對 ${sys} 版的回饋</b>${esc(a[k])}</div>`:"";
+const fbBox=(a,k,sys)=>canEdit(a,k)?fld(a,k,`給 ${sys} 版的回饋`,{rows:2,tip:"只會出現在這一版，不會帶到另一版。這一版沒問題就留空。",ph:"一次列完這一版要改的地方"}):"";
+const dir=(a,k,sys)=>has(a[k])?`<div class="note dir"><b>顧問希望 ${sys} 版凸顯</b>${esc(a[k])}</div>`:"";
+const factsRef=a=>`<details open><summary>你記錄的事實</summary><div class="ref">${esc(a.facts)||"還沒填。"}${has(a.elig)?`<br><span class="hint">參賽資格與規模：</span>${esc(a.elig)}`:""}</div></details>`;
+function factsDL(a){const r=[["類型",a.type],["機構／主辦單位",a.org],["角色／職位",a.role],["年級",a.grades.join(", ")],["時段",a.timing],["每週時數 · 每年週數",has(a.hpw)||has(a.wpy)?`${a.hpw||"?"} · ${a.wpy||"?"}`:""],["獎項層級",a.level],["參賽資格與規模",a.elig],["做了什麼",a.facts]].filter(x=>has(x[1]));
+  return `<dl>${r.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")||"<dt>還沒填</dt><dd></dd>"}</dl>`;}
+
+/* 首頁：輪到自己的事，一件一張卡 */
+function task(a){const s=stage(a),m=need(a);
+  if(S.role==="學生"){
+    if(s===1) return ["把這個活動記完",m.length?"還缺："+m.join("、"):"都填好了，可以交給顧問","繼續填"];
+    if(s===3){const fb=[has(a.fbUC)&&"UC 版",has(a.fbCA)&&"Common App 版"].filter(Boolean);
+      return fb.length?["顧問請你修改","有回饋的是："+fb.join("、"),"去修改"]:["開始寫稿","顧問選好了："+picked(a).join("、"),"去寫"];}
+    if(s===6) return ["確認定稿","Editor 改好了，請確認內容沒有被改錯","去確認"];
+    if(s===8) return ["貼進申請系統","文字和順序都確定了，可以複製","去複製"];}
+  if(S.role==="顧問"){
+    if(s===2) return ["選用","學生記好了，等你決定放進哪個系統","去選"];
+    if(s===4) return has(a.stuNote)?["學生對定稿有疑問",a.stuNote,"去看"]:["看稿","學生寫好了，等你回饋","去看"];}
+  if(S.role==="Editor"&&s===5) return ["潤稿","內容已由顧問確認，只改語言","去潤稿"];
+  return null;}
+function viewHome(){
+  const r=S.role, st=cur(), all=S.acts.filter(a=>turn(a)===r), rk=all.filter(a=>stage(a)===7), mine=all.filter(a=>stage(a)!==7), others=S.acts.filter(a=>turn(a)&&turn(a)!==r);
+  const es=vis(), myE=es.filter(e=>eturn(e)===r), mySt=S.stories.filter(s=>sturn(s)===r);
+  const card=(w,h,sub,btn)=>`<article class="todo ${CLS[r]}"><div><span class="what">${w}</span><h3>${h}</h3><p class="hint">${sub}</p></div>${btn}</article>`;
+  const rkCard=rk.length?card("排順序",`${rk.length} 項已經定稿，等你排順序`,"UC 和 Common App 各排各的，用拖的調整。排好按確定，學生才會開始貼。",'<button type="button" class="btn" data-view="ranking">去排序</button>'):"";
+  const aCards=rkCard+mine.map(a=>{const [w,sub,b]=task(a);return card(w,esc(title(a)),esc(sub),`<button type="button" class="btn" data-sel="${a.id}">${b}</button>`);}).join("");
+  const eCards=myE.map(e=>card("Essay · "+ELBL[e.status],esc(eWhere(e))+"："+(esc(e.prompt)||"（題目未填）"),(md(eDue(e))?md(eDue(e))+" 截止":"截止日未填")+(okUrl(e.doc)?"":"，還沒放文件連結"),
+    `<span class="row">${okUrl(e.doc)?`<a class="btn sec" href="${esc(e.doc)}" target="_blank" rel="noopener">打開文件 ↗</a>`:""}<button type="button" class="btn" data-x="e-filter" data-f="mine">去處理</button></span>`)).join("");
+  const sCards=mySt.map(s=>{const c=s.comments[s.comments.length-1];
+    return card("故事 · "+SLBL[s.status],esc(sTitle(s)),c&&c.who!==r?esc(c.who+"："+cut(c.text,60)):esc(s.topics.join("、"))||"還沒選方向",`<button type="button" class="btn" data-x="s-open" data-id="${s.id}">打開</button>`);}).join("");
+  const n=mine.length+(rk.length?1:0)+myE.length+mySt.length, kinds=[sCards,aCards,eCards].filter(Boolean).length;
+  const sec=(t,h)=>h?(kinds>1?`<h3 class="sec-h">${t}</h3>`:"")+h:"";
+  const add=r==="學生"?'<button type="button" class="btn sec" data-go="new">＋ 記錄新活動</button>':"";
+  const whose=r==="學生"?"":esc(st.name)+"：";
+  const done=S.acts.filter(a=>stage(a)===9).length, kept=S.acts.filter(a=>a.skip).length, idle=es.filter(e=>!e.status).length;
+  return `<div class="wrap"><div class="row sb"><h2>${n?`${whose}輪到你 ${n} 件`:`${whose}現在沒有輪到你的事`}</h2>${add}</div>
+  ${n?sec("故事",sCards)+sec("活動",aCards)+sec("Essay",eCards):`<div class="empty">${r==="學生"?"想到做過的事就按「記錄新活動」，先記下來，細節之後再補。":"等學生或其他人交過來，這裡就會出現。"}</div>`}
+  ${others.length?`<h3 class="sec-h">活動在別人手上，你不用做事（${others.length}）</h3>${others.map(a=>`<button type="button" class="line-btn" data-sel="${a.id}"><span>${esc(title(a))}</span>${pill(a)}</button>`).join("")}`:""}
+  <p class="hint">活動已填入系統 ${done} 項${kept?`，只留紀錄 ${kept} 項`:""}。${r==="學生"&&idle?`還有 ${idle} 題 essay 還沒開始，到「Essay」頁放文件連結就算開始。`:""}</p>
+  ${r==="顧問"?`<div class="row"><button type="button" class="link" data-view="sheet">轉出${esc(st.name)}的全部資料</button></div>`:""}</div>`;
+}
+
+/* 單一活動：依身分和步驟顯示一個畫面 */
+function viewTask(){
+  const a=act(); if(!a) return '<div class="wrap"><div class="empty">找不到這個活動。</div></div>';
+  const s=stage(a), mine=turn(a)===S.role;
+  const steps=s===0?"":`<ol class="steps">${STEPS.map((st,i)=>`<li class="${i+1<s?"done":i+1===s?"now "+CLS[st[1]]:""}">${i+1} ${st[0]}</li>`).join("")}</ol>`;
+  const scr=mine?{學生:{1:scrFacts,3:scrWrite,6:scrConfirm,8:scrPaste},顧問:{2:scrPick,4:scrReview,7:scrRead},Editor:{5:scrEdit}}[S.role][s]:scrRead;
+  return `<div class="wrap"><button type="button" class="back" data-view="home">← 回待辦</button>
+  <div class="row sb"><h2>${esc(title(a))}</h2>${pill(a)}</div>${steps}${scr(a)}</div><div class="bar" id="bar">${bar(a)}</div>`;
+}
+function scrFacts(a){
+  return `<section class="sec"><h3>記下這個活動 <small>中文就可以，想到什麼先寫什麼</small></h3>
+   ${fld(a,"name","這個活動或獎項叫什麼？",{ph:"例：校慶籌備委員會、全國科展物理科第二名"})}
+   ${gradeOpts(a)}
+   ${fld(a,"facts","你做了什麼？有哪些數字和成果？",{rows:4,tip:"越具體越好：帶了幾個人、做了幾次、募到多少錢、第幾名、成長多少。",ph:"例：帶 12 人籌備校慶，辦了 3 場活動，募到 8 萬元"})}</section>
+  <section class="sec"><h3>補充細節 <small>可以之後再補</small></h3>
+   ${pick(a,"type","它是哪一類？",TYPES)}
+   <div class="two">${fld(a,"org","主辦單位或機構",{ph:"例：學校、某某基金會"})}${fld(a,"role","你的角色或職位",{ph:"例：社長、隊員、志工"})}</div>
+   ${pick(a,"timing","什麼時候做？",TIMING)}
+   <div class="two">${fld(a,"hpw","平均每週幾小時？",{num:1,tip:"估個平均就好。"})}${fld(a,"wpy","一年大約做幾週？",{num:1,tip:"整個學年約 36 週，暑假約 8 週。"})}</div>
+   ${a.type==="獎項"?pick(a,"level","獎項是哪個層級？",LEVELS.map(x=>[x,{School:"校內","City/Community":"縣市","State/Regional":"區域","National":"全國","International":"國際"}[x]]))+fld(a,"elig","誰可以參加？多少人參加？取幾名？",{rows:2,ph:"例：全國高中生約 300 隊，取前 3 名"}):""}</section>`;
+}
+function scrWrite(a){
+  const uc=inUC(a)?`<section class="sec"><h3>${isAct(a)||isHon(a)?"第一步　":""}UC 版 <small>長的，先寫這個</small></h3>
+   ${fbNote(a,"fbUC","UC")}${dir(a,"angleUC","UC")}${factsRef(a)}
+   ${fld(a,"ucName",a.ucCat==="Award or honor"?"獎項的英文名稱":"活動或機構的英文名稱")}
+   ${a.ucCat==="Award or honor"?fld(a,"ucExtra","誰可以參加？怎麼選出得獎者？",{rows:3,tip:"用英文寫。美國的審查者不認識這個比賽，要交代規模和錄取比例。"}):/Volunteer|Work/.test(a.ucCat)?fld(a,"ucExtra","這個機構是做什麼的？",{rows:3,tip:"用英文寫一兩句。"}):""}
+   ${fld(a,"ucDraft",a.ucCat==="Award or honor"?"你做了什麼才得到這個獎？":"你做了什麼？",{rows:6,tip:"用英文、用 I 開頭的句子，不要用縮寫。寫你做的事和成果，不是介紹這個活動。"})}</section>`:"";
+  const ca=isHon(a)?`<section class="sec"><h3>${inUC(a)?"第二步　":""}Common App 的 Honor 標題 <small>只有一行標題，沒有描述</small></h3>
+   ${fbNote(a,"fbCA","Common App")}${dir(a,"angleCA","Common App")}${inUC(a)?"":factsRef(a)}
+   ${fld(a,"caOrg","Honor 標題",{tip:"用英文。把層級或競爭程度寫進標題，例如 (national; top 3 of 300)。"})}</section>`
+  :isAct(a)?`<section class="sec"><h3>${inUC(a)?"第二步　":""}Common App 版 <small>短的，從 UC 版刪</small></h3>
+   ${fbNote(a,"fbCA","Common App")}${dir(a,"angleCA","Common App")}${inUC(a)?"":factsRef(a)}
+   <div class="two">${fld(a,"caPos","你的職位",{optional:1,ph:"例：President"})}${fld(a,"caOrg","組織名稱")}</div>
+   ${fld(a,"caDraft","你做了什麼？",{rows:4,tip:"只有 150 個字元。可以省略 I、用縮寫和分號。",after:inUC(a)&&has(a.ucDraft)?`<button type="button" class="btn sec sm" data-go="pull">${has(a.caDraft)?"重新把 UC 版帶下來":"把 UC 版帶下來，再刪短"}</button>`:""})}</section>`:"";
+  const fbs=[has(a.fbUC)&&"UC 版",has(a.fbCA)&&"Common App 版"].filter(Boolean);
+  const top=fbs.length?`<p>這次顧問請你改的是：<b>${fbs.join("、")}</b>。回饋在下面橘色的框裡。</p>`:"";
+  return top+uc+ca+`<p class="hint">交出去前看一眼：寫的是你做的事；至少有一個數字；看得出你的角色。</p>
+  <details><summary>修改這個活動的基本資料（年級、時數等）</summary>${scrFacts(a)}</details>`;
+}
+function cmp(mineTxt,finalTxt){return `<div class="two"><div class="ref"><b>你原本寫的</b>${esc(mineTxt)}</div><div class="ref"><b>Editor 的定稿</b>${esc(finalTxt)}</div></div>`;}
+function scrConfirm(a){
+  return `<section class="sec"><h3>確認定稿 <small>Editor 只改英文，事實應該和你寫的一樣</small></h3>
+   ${has(a.ucFinal)?`<p><b>UC 版</b></p>${cmp(a.ucDraft,a.ucFinal)}`:""}${has(a.caFinal)?`<p><b>Common App 版</b></p>${cmp(a.caDraft,a.caFinal)}`:""}${isHon(a)?`<p><b>Common App 的 Honor 標題</b></p><div class="ref">${esc(a.caOrg)}</div>`:""}
+   ${S.obj?fld(a,"stuNote","哪裡不對？",{rows:2,tip:"例如數字被改了、沒做過的事被寫進去。",ph:"寫給顧問看"}):""}</section>`;
+}
+function outLines(a,sys){
+  const line=(k,v,lim)=>has(v)?`<div class="line"><span class="k">${k}${lim?` <span class="num">${String(v).length}/${lim}</span>`:""}</span><span>${esc(v)}</span><button type="button" class="copy" data-copy="${esc(v)}">複製</button></div>`:"";
+  const g=a.grades.join(", "), time=has(a.hpw)||has(a.wpy)?`${a.hpw||"?"} · ${a.wpy||"?"}`:"";
+  if(sys==="hon") return line("Honor title",a.caOrg,100)+line("Grade level",g)+line("Level of recognition",a.level);
+  if(sys==="act") return line("Activity type",a.caType)+line("Position",a.caPos,50)+line("Organization",a.caOrg,100)+line("Description",a.caFinal||a.caDraft,150)+line("Grade levels",g)+line("Hours／week · Weeks／year",time);
+  return line("Category",a.ucCat)+line("Name",a.ucName,60)+line(a.ucCat==="Award or honor"?"Eligibility":"Organization description",a.ucExtra,250)+line("Description",a.ucFinal||a.ucDraft,350)+line("Grades",g)+line("Hours／week · Weeks／year",time);
+}
+function scrPaste(a){
+  const sec=(k,sys)=>{if(!MEM[k](a))return "";const n=pos(a,k);
+    return `<section class="sec"><h3>${LIST[k]}：第 ${n} 項</h3>${n>CAP[k]?`<p class="hint bad">排在上限 ${CAP[k]} 項之外，這一項不放進 ${LIST[k]}。</p>`:`<div class="out" style="border:0;padding:0">${outLines(a,sys)}</div>`}</section>`;};
+  return `${sec("hon","hon")}${sec("act","act")}${sec("uc","uc")}
+  <p class="hint">一格一格按「複製」，貼到申請系統對應的欄位。全部貼完再按下面的按鈕。</p>`;
+}
+function pickForm(a){
+  return `<section class="sec"><h3>UC</h3>
+   ${pick(a,"uc","要不要放進 UC？",[[false,"不放"],[true,"放"]])}
+   ${a.uc?fld(a,"ucCat","類別",{opts:UC_CATS})+fld(a,"angleUC","UC 版要凸顯什麼",{rows:2,tip:"學生寫 UC 版時會看到。"}):""}</section>
+  <section class="sec"><h3>Common App</h3>
+   ${pick(a,"caKind","放在哪裡？",[["","不放"],["honors","Honors（學術獎項）"],["activities","Activities"]])}
+   ${a.caKind==="activities"?fld(a,"caType","Activity type",{opts:CA_TYPES}):""}
+   ${a.caKind?fld(a,"angleCA","Common App 版要凸顯什麼",{rows:2,tip:"學生寫 Common App 版時會看到，和 UC 版分開。"}):""}</section>
+  <p class="hint">順序不用現在排。等 Editor 潤完、學生確認定稿後，到「排順序」頁用拖的排，UC 和 Common App 各排各的。</p>`;
+}
+function scrPick(a){return `<section class="sec"><h3>學生記錄的事實</h3>${factsDL(a)}</section>${pickForm(a)}`;}
+function draftBlock(a,sys){
+  const row=(k,label)=>has(a[k])?`<dt>${label}</dt><dd>${esc(a[k])} <span class="hint num${a[k].length>LIM[k]?" bad":""}">${a[k].length}/${LIM[k]}</span></dd>`:"";
+  return sys==="uc"?`<dl>${row("ucName","名稱")}${row("ucExtra","補充說明")}${row("ucDraft","描述")}${row("ucFinal","定稿")}</dl>`
+    :`<dl>${row("caPos","職位")}${row("caOrg",isHon(a)?"Honor 標題":"組織")}${row("caDraft","描述")}${row("caFinal","定稿")}</dl>`;}
+function scrReview(a){
+  return `${has(a.stuNote)?`<div class="note fb"><b>學生對定稿有疑問</b>${esc(a.stuNote)}</div>`:""}
+  ${inUC(a)?`<section class="sec"><h3>UC 版 <small>${esc(a.ucCat)}</small></h3>${dir(a,"angleUC","UC")}${draftBlock(a,"uc")}${fbBox(a,"fbUC","UC")}</section>`:""}
+  ${isHon(a)||isAct(a)?`<section class="sec"><h3>Common App 版 <small>${isHon(a)?"Honors":"Activities"}</small></h3>${dir(a,"angleCA","Common App")}${draftBlock(a,"ca")}${fbBox(a,"fbCA","Common App")}</section>`:""}
+  <details><summary>看事實，或修改選用與寫作方向</summary><section class="sec" style="margin-bottom:14px">${factsDL(a)}</section>${pickForm(a)}</details>`;
+}
+function scrEdit(a){
+  const fill=(k,src)=>!has(a[k])&&has(a[src])?`<button type="button" class="btn sec sm" data-fill="${k}" data-src="${src}">帶入學生稿再修改</button>`:"";
+  return `${inUC(a)&&has(a.ucDraft)?`<section class="sec"><h3>UC 版 <small>上限 350 字元</small></h3><div class="ref"><b>學生稿</b>${esc(a.ucDraft)}</div>${fld(a,"ucFinal","定稿",{rows:6,tip:"只改語言，不新增事實。學生稿會保留。",after:fill("ucFinal","ucDraft")})}</section>`:""}
+  ${isAct(a)&&has(a.caDraft)?`<section class="sec"><h3>Common App 版 <small>上限 150 字元</small></h3><div class="ref"><b>學生稿</b>${esc(a.caDraft)}</div>${fld(a,"caFinal","定稿",{rows:4,after:fill("caFinal","caDraft")})}</section>`:""}
+  ${isHon(a)?`<section class="sec"><h3>Common App 的 Honor 標題</h3><div class="ref">${esc(a.caOrg)}</div><p class="hint">標題沒有定稿欄，有問題請告訴顧問。</p></section>`:""}
+  <details><summary>看學生記錄的事實</summary><section class="sec">${factsDL(a)}</section></details>`;
+}
+function scrRead(a){
+  const s=stage(a);
+  return `<section class="sec"><h3>記錄的事實</h3>${factsDL(a)}</section>
+  ${inUC(a)&&(has(a.ucName)||has(a.ucDraft))?`<section class="sec"><h3>UC 版</h3>${fbNote(a,"fbUC","UC")}${draftBlock(a,"uc")}</section>`:""}
+  ${(isHon(a)||isAct(a))&&(has(a.caOrg)||has(a.caDraft))?`<section class="sec"><h3>Common App 版 <small>${isHon(a)?"Honors":"Activities"}</small></h3>${fbNote(a,"fbCA","Common App")}${draftBlock(a,"ca")}</section>`:""}
+  ${S.role==="顧問"&&s!==9&&s!==2&&s!==4?`<details><summary>修改選用與寫作方向</summary>${pickForm(a)}</details>`:""}`;
+}
+/* 底部固定的按鈕列：一個主要動作，按不下去時說明原因 */
+function bar(a){
+  const r=S.role,s=stage(a),ov=overKeys(a),m=need(a),off=(ov.length||m.length)?" disabled":"";
+  const why=ov.length?`<span class="why hint bad">超過字元上限：${ov.map(k=>LBL[k]).join("、")}。刪短才能交。</span>`:m.length?`<span class="why hint bad">還缺：${m.join("、")}</span>`:"";
+  if(turn(a)!==r){
+    if(s===0) return r==="顧問"?'<button type="button" class="btn sec" data-go="unskip">改成放進申請</button>':'<span class="hint">這一項只留紀錄，不進申請流程。</span>';
+    if(s===9) return '<span class="hint">這一項已經填入系統，流程結束。</span>';
+    return `<span class="hint">現在在${turn(a)}手上（${STEPS[s-1][0]}），你這邊不用做事。</span>`;}
+  if(r==="學生"){
+    if(s===1) return `${why}<button type="button" class="btn" data-go="facts"${off}>記好了，交給顧問</button><button type="button" class="btn sec" data-view="home">先存著，之後再補</button><button type="button" class="link" data-go="del">${S.del===a.id?"再按一次確認刪除":"刪除"}</button>`;
+    if(s===3) return `${why}<button type="button" class="btn" data-go="handin"${off}>寫好了，交給顧問</button><span class="hint">內容會自動儲存，可以分幾次寫。</span>`;
+    if(s===6) return S.obj?`<button type="button" class="btn" data-go="object"${has(a.stuNote)?"":" disabled"}>退回給顧問</button><button type="button" class="btn sec" data-obj="0">取消</button>`
+      :'<button type="button" class="btn" data-go="confirm">內容沒錯，確認定稿</button><button type="button" class="btn sec" data-obj="1">有地方不對</button>';
+    if(s===8) return '<button type="button" class="btn" data-go="filled">全部貼完了</button>';}
+  if(r==="顧問"){
+    if(s===2){const ok=chosen(a)&&(!inUC(a)||has(a.ucCat));
+      return `${ok?"":`<span class="why hint bad">${chosen(a)?"還缺：UC 類別":"UC 或 Common App 至少選一個。"}</span>`}<button type="button" class="btn" data-go="picked"${ok?"":" disabled"}>選好了，交回學生寫稿</button><button type="button" class="btn sec" data-go="skip">不放進申請，只留紀錄</button>`;}
+    if(s===7) return '<span class="why hint">這一項已經定稿，等你排順序。</span><button type="button" class="btn" data-view="ranking">去排順序</button>';
+    if(s===4){const any=has(a.fbUC)||has(a.fbCA);return `<span class="why hint">${any?"退回後，學生只會在對應的那一版看到回饋。":"要退回的話，先在上面寫回饋；UC 和 Common App 分開寫。"}</span><button type="button" class="btn sec" data-go="back"${any?"":" disabled"}>退回學生修改</button><button type="button" class="btn" data-go="toeditor"${ov.length?" disabled":""}>內容確定，交給 Editor</button>`;}}
+  if(r==="Editor"&&s===5) return `${why}<button type="button" class="btn" data-go="tostudent"${off}>潤好了，交回學生確認</button>`;
+  return "";
+}
+
+function viewActivities(){
+  const n=(f)=>S.acts.filter(f).length;
+  const rows=S.acts.map(a=>`<tr><td><button type="button" class="link" data-sel="${a.id}">${esc(title(a))}</button><br><span class="hint">${esc(a.type||"類型未填")} · ${gtxt(a)}</span></td>
+   <td>${inUC(a)?(S.rankOK.uc?"第 "+pos(a,"uc")+" 項":"放，還沒排"):""}</td><td>${isHon(a)?"Honors"+(S.rankOK.hon?" 第 "+pos(a,"hon")+" 項":"，還沒排"):isAct(a)?"Activities"+(S.rankOK.act?" 第 "+pos(a,"act")+" 項":"，還沒排"):""}</td><td>${pill(a)}${overKeys(a).length?' <span class="tag bad">超過字元</span>':""}</td></tr>`).join("");
+  return `<div class="wrap wide"><div class="row sb"><h2>全部活動 ${S.acts.length} 項</h2>${S.role==="學生"?'<button type="button" class="btn sec" data-go="new">＋ 記錄新活動</button>':""}</div>
+  <div class="row"><span class="tile">Common App Honors <span class="num">${n(isHon)}/5</span></span><span class="tile">Activities <span class="num">${n(isAct)}/10</span></span><span class="tile">UC <span class="num">${n(inUC)}/20</span></span></div>
+  <div class="row">${S.role!=="Editor"?`<button type="button" class="btn sec" data-view="handoff">轉成給 Editor 的文件${n(a=>stage(a)===5)?`（${n(a=>stage(a)===5)} 項等潤稿）`:""}</button>`:""}${okUrl(cur().actDoc)?`<a class="btn sec" href="${esc(cur().actDoc)}" target="_blank" rel="noopener">打開活動潤稿文件 ↗</a>`:""}</div>
+  ${S.acts.length?`<div class="scroll"><table><thead><tr><th>活動</th><th>UC</th><th>Common App</th><th>進度</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty">還沒有活動。</div>'}</div>`;
+}
+/* Essay：文字在 Google Doc，這裡放連結、記輪到誰。每題一個主要按鈕把它交給下一個人。 */
+function eActs(e){const r=S.role,s=e.status,b=(to,l,sec)=>`<button type="button" class="btn${sec?" sec":""}" data-x="e-go" data-id="${e.id}" data-to="${to}">${l}</button>`;
+  if(r==="學生"){
+    if(s==="學生填寫中"||s==="學生修改中")return okUrl(e.doc)?b("待顧問回饋","寫好了，交給顧問"):'<span class="hint">先放文件連結，才能交給顧問。</span>';
+    if(s==="待學生確認")return b("定稿","確認定稿")+b("待顧問回饋","還有問題，退回顧問",1);
+    if(s==="定稿")return b("已填入系統","已貼進申請系統");}
+  if(r==="顧問"&&s==="待顧問回饋")return b("待 Editor 潤稿","交給 Editor 潤稿")+b("學生修改中","退回學生修改",1);
+  if(r==="Editor"&&s==="待 Editor 潤稿")return b("待學生確認","潤好了，交回學生確認");
+  return "";}
+function docBox(e,g){const can=S.role!=="Editor";
+  if(okUrl(e.doc)&&S.docEdit!==e.id)return `<a class="btn sec" href="${esc(e.doc)}" target="_blank" rel="noopener">打開文件 ↗</a>${can?`<button type="button" class="link" data-x="doc-edit" data-id="${e.id}">換連結</button>`:""}`;
+  if(!can)return '<span class="hint">學生還沒放文件連結。</span>';
+  const same=g.list.find(x=>x.id!==e.id&&okUrl(x.doc)&&x.doc!==e.doc), bad=S.docErr===e.id;
+  return `<div class="fld docbox"><label class="lb" for="doc-${e.id}">文件連結</label><div class="docrow"><input id="doc-${e.id}" type="url" inputmode="url" data-docin="${e.id}" value="${esc(bad?S.docTry:e.doc)}" placeholder="貼上 Google Doc 連結"><button type="button" class="btn sec" data-x="doc-save" data-id="${e.id}">存連結</button>${S.docEdit===e.id?'<button type="button" class="link" data-x="doc-cancel">取消</button>':""}</div>
+   ${bad?'<span class="hint bad">連結要以 https:// 開頭。請回到 Google Doc，把整串網址複製後再貼一次。</span>':'<span class="tip">開好 Google Doc 後把網址貼在這裡。只要貼一次，之後大家都從這裡打開。</span>'}
+   ${same?`<button type="button" class="link" data-x="doc-same" data-id="${e.id}" data-from="${same.id}">和「${esc(same.prompt)}」用同一份文件</button>`:""}</div>`;}
+function essayForm(e){
+  const hit=S.stories.filter(s=>e.type&&(e.type===MAIN_ESSAY||s.topics.includes(e.type))), rest=S.stories.filter(s=>!hit.includes(s));
+  const so=l=>l.map(s=>`<option value="${s.id}"${e.story===s.id?" selected":""}>${esc(sTitle(s))}${s.status==="可以用"?"":"（"+s.status+"）"}</option>`).join("");
+  const sel=(k,label,opts,tip)=>`<label class="fld"><span class="lb">${label}</span><select id="ef-${k}-${e.id}" data-ef="${k}" data-id="${e.id}">${opts}</select>${tip?`<span class="tip">${tip}</span>`:""}</label>`;
+  return `<div class="out"><div class="two">
+   <label class="fld"><span class="lb">題目</span><input id="ef-prompt-${e.id}" data-ef="prompt" data-id="${e.id}" value="${esc(e.prompt)}" placeholder="例：Why this college"></label>
+   <label class="fld"><span class="lb">字數上限</span><input id="ef-limit-${e.id}" data-ef="limit" data-id="${e.id}" type="number" min="0" inputmode="numeric" value="${esc(e.limit)}"></label>
+   ${sel("type","題型",'<option value="">還沒標</option>'+etypes().map(t=>`<option${t===e.type?" selected":""}>${t}</option>`).join(""))}
+   ${sel("story","使用的故事",'<option value="">還沒分配</option>'+(hit.length?`<optgroup label="方向相符">${so(hit)}</optgroup>${rest.length?`<optgroup label="其他故事">${so(rest)}</optgroup>`:""}`:so(rest)),"標了題型，方向相符的故事會排在前面。")}
+   ${sel("status","狀態",'<option value="">還沒開始</option>'+STATUS.map(s=>`<option${s===e.status?" selected":""}>${s}</option>`).join(""),"平常用按鈕交接就好，要手動修正才改這裡。")}
+  </div>${remind([e.sys==="uc"&&"uc",e.type,"all"])}
+  <div class="row"><button type="button" class="btn" data-x="e-done">完成</button><button type="button" class="link" data-x="e-del" data-id="${e.id}">${S.delE===e.id?"再按一次確認刪除":"刪除這一題"}</button></div></div>`;}
+function essayCard(e,g){
+  const con=S.role==="顧問";
+  if(con&&S.editE===e.id)return essayForm(e);
+  const st=sById(e.story), acts=eActs(e);
+  return `<div class="out"><div class="row sb"><b>${esc(e.prompt)||"（題目未填）"}</b>${epill(e)}</div>
+   <div class="row hint">${has(e.limit)?`<span>上限 ${esc(e.limit)} 字</span>`:""}<span class="tag">${esc(e.type)||"題型未標"}</span><span>故事：${st?`<button type="button" class="link" data-x="s-open" data-id="${st.id}">${esc(sTitle(st))}</button>`:"還沒分配"}</span>${con?`<button type="button" class="link" data-x="e-edit" data-id="${e.id}">編輯</button>`:""}</div>
+   <div class="row">${docBox(e,g)}</div>
+   ${acts?`<div class="row">${acts}</div>`:""}
+   ${con&&e.status==="待顧問回饋"?remind([e.sys==="uc"&&"uc",e.type,"all"]):""}</div>`;}
+function viewEssays(){
+  const r=S.role, con=r==="顧問";
+  const gs=groups().filter(g=>!(g.school&&g.school.noSupp&&!g.list.length)), all=gs.flatMap(g=>g.list), nMine=all.filter(e=>eturn(e)===r).length;
+  const f=(S.eFilter==="mine"||gs.some(g=>g.key===S.eFilter))?S.eFilter:"all", one=gs.find(g=>g.key===f);
+  const show=(one?[one]:gs).map(g=>f==="mine"?Object.assign({},g,{list:g.list.filter(e=>eturn(e)===r)}):g).filter(g=>f!=="mine"||g.list.length);
+  const chip=(k,t)=>`<button type="button" class="chip" data-x="e-filter" data-f="${k}" aria-pressed="${f===k}">${t}</button>`;
+  const body=show.map(g=>`<section class="grp"><div class="grp-h"><h3>${esc(g.name)}${g.school?` <span class="tag">${esc(g.school.plan)}</span> <span class="tag">${esc(g.school.tier)}</span>`:""}</h3><span class="hint num">${md(g.due)?md(g.due)+" 截止":"截止日未填"}</span></div>
+    ${g.sub?`<p class="hint">${esc(g.sub)}</p>`:""}
+    ${g.list.map(e=>essayCard(e,g)).join("")||'<p class="hint">還沒有題目。</p>'}
+    ${con&&f!=="mine"?`<div class="row"><button type="button" class="btn sec sm" data-x="e-add" data-g="${g.key}">＋ 加一題</button>${g.school&&!g.list.length?`<button type="button" class="link" data-x="sch-nosupp" data-id="${g.school.id}">這所學校沒有補充題</button>`:""}</div>`:""}</section>`).join("");
+  return `<div class="wrap"><div class="row"><h2>Essay</h2><span class="tile">定稿 <span class="num">${all.filter(eDone).length}/${all.length}</span></span></div>
+  <p class="hint">文字和修改都在 Google Doc 裡。這裡放文件連結、記每一題輪到誰。學校和截止日跟著「選校」頁走。</p>
+  <div class="row">${chip("all","全部 "+all.length)}${chip("mine","輪到我 "+nMine)}${one?chip(one.key,"只看 "+esc(one.name)):""}</div>
+  ${body||`<div class="empty">${f==="mine"?"現在沒有輪到你的 essay。":"選校清單還沒有學校。先到「選校」頁加學校。"}</div>`}</div>`;
+}
+
+/* 選校：顧問可以隨時改。Essay 頁的校名、截止日、分組都從這裡來。 */
+function schSum(){const L=live();
+  const cell=(p,t)=>L.filter(s=>s.plan===p&&s.tier===t).map(s=>`<span class="school">${esc(sname(s))}${md(s.due)?` <span class="hint num">${md(s.due)}</span>`:""}</span>`).join("");
+  const rows=PLANS.filter(p=>L.some(s=>s.plan===p)).map(p=>`<tr><th scope="row">${p}</th>${TIERS.map(t=>`<td>${cell(p,t)}</td>`).join("")}<td class="num">${L.filter(s=>s.plan===p).length}</td></tr>`).join("");
+  return `<div class="row"><h2>選校 ${L.length} 所</h2>${TIERS.map(t=>`<span class="tile">${t} <span class="num">${L.filter(s=>s.tier===t).length}</span></span>`).join("")}</div>
+  ${L.length?`<div class="scroll"><table><thead><tr><th>申請方式</th>${TIERS.map(t=>`<th>${t}</th>`).join("")}<th>所數</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty">還沒有學校。</div>'}`;}
+function schEssay(s){const own=S.essays.filter(e=>e.sid===s.id), uc=s.plan==="UC"&&!own.length;
+  const t=uc?"UC 共用 "+eSum(S.essays.filter(e=>e.sys==="uc")):!own.length?(s.noSupp?"沒有補充題":"補充題還沒加"):"補充題 "+eSum(own);
+  return `<button type="button" class="link" data-x="e-filter" data-f="${uc?"sys:uc":s.noSupp&&!own.length?"all":"s:"+s.id}">Essay：${t}</button>`;}
+function viewSchools(){
+  const con=S.role==="顧問", L=live(), D=S.schools.filter(s=>s.drop);
+  const opt=(l,v)=>l.map(x=>`<option${x===v?" selected":""}>${x}</option>`).join("");
+  const rows=!L.length?"":con?'<div class="sch-head"><span>學校</span><span>申請方式</span><span>定位</span><span>截止日</span></div>'+L.map(s=>`<div class="sch">
+     <input class="nm" id="sc-name-${s.id}" data-sch="name" data-id="${s.id}" value="${esc(s.name)}" placeholder="學校名稱" aria-label="學校名稱">
+     <select id="sc-plan-${s.id}" data-sch="plan" data-id="${s.id}" aria-label="申請方式">${opt(PLANS,s.plan)}</select>
+     <select id="sc-tier-${s.id}" data-sch="tier" data-id="${s.id}" aria-label="定位">${opt(TIERS,s.tier)}</select>
+     <input id="sc-due-${s.id}" data-sch="due" data-id="${s.id}" type="date" value="${esc(s.due)}" aria-label="截止日">
+     <div class="foot">${schEssay(s)}<button type="button" class="link" data-x="sch-drop" data-id="${s.id}">不申請了</button></div></div>`).join("")
+    :`<div class="scroll"><table><thead><tr><th>學校</th><th>申請方式</th><th>定位</th><th>截止日</th><th>Essay</th></tr></thead><tbody>${L.map(s=>`<tr><td>${esc(sname(s))}</td><td>${esc(s.plan)}</td><td>${esc(s.tier)}</td><td class="num">${md(s.due)||"未填"}</td><td>${schEssay(s)}</td></tr>`).join("")}</tbody></table></div>`;
+  return `<div class="wrap wide"><div id="sch-sum">${schSum()}</div>
+  <h3 class="sec-h">學校清單</h3>
+  <p class="hint">${con?"隨時可以改。校名、申請方式、截止日一改，Essay 頁會跟著變。按「不申請了」會把這所學校和它的 essay 先收起來，之後可以加回來。":"學校由顧問和你討論後調整，這一頁只能看。"}</p>
+  ${rows}
+  ${con?'<div class="row"><button type="button" class="btn sec" data-x="sch-add">＋ 加學校</button></div>':""}
+  ${D.length?`<details><summary>不申請的學校（${D.length}）</summary>${D.map(s=>`<div class="row sb gone"><span>${esc(sname(s))} <span class="hint">${esc(s.plan)} · ${esc(s.tier)}</span></span>${con?`<button type="button" class="btn sec sm" data-x="sch-back" data-id="${s.id}">加回來</button>`:""}</div>`).join("")}</details>`:""}</div>`;
+}
+
+/* 故事庫：學生和顧問可以寫和改，顧問留 comment；Editor 只能看。 */
+function viewStories(){
+  const can=S.role!=="Editor", cov=t=>S.stories.filter(s=>s.topics.includes(t.n)).length;
+  const cards=S.stories.map(s=>`<button type="button" class="line-btn tall" data-x="s-open" data-id="${s.id}"><span><b>${esc(sTitle(s))}</b><br><span class="hint">${esc(s.topics.join("、"))||"還沒選方向"} · 用在 ${usedBy(s).length} 題${s.comments.length?` · 討論 ${s.comments.length} 則`:""}</span></span>${spill(s)}</button>`).join("");
+  const topics=TOPICS.map(t=>`<div class="topic"><div><b>${t.n}</b> <span class="tag">${cov(t)?`已有 ${cov(t)} 個故事`:"還沒有故事"}</span><div>${t.q}</div><div class="hint">常用在：${t.use}</div></div>${can?`<button type="button" class="btn sec sm" data-x="s-new" data-topic="${t.n}">用這個方向寫</button>`:""}</div>`).join("");
+  return `<div class="wrap"><div class="row sb"><h2>故事庫 ${S.stories.length} 個</h2>${can?'<button type="button" class="btn sec" data-x="s-new">＋ 寫一個新故事</button>':""}</div>
+  <p class="hint">${S.role==="學生"?"把可以寫成 essay 的經歷先記在這裡，不用寫成文章。顧問會在每個故事下面留 comment。":S.role==="顧問"?"學生寫故事，你在每個故事下面留 comment；覺得能用就標「可以用」，之後在 Essay 頁分配給題目。":"這裡是學生和顧問討論故事的紀錄，你只需要看。"}</p>
+  ${cards||'<div class="empty">還沒有故事。從下面的常見方向挑一個開始。</div>'}
+  <h3 class="sec-h">常見方向</h3><p class="hint">想不到寫什麼，就挑一個問題回答。一個故事可以對應好幾個方向。</p>${topics}</div>`;
+}
+function sbar(s){
+  const r=S.role, miss=[!has(s.title)&&"一句話標題",!has(s.body)&&"發生了什麼事"].filter(Boolean), go=(to,l,o="")=>`<button type="button" class="btn${o.includes("sec")?" sec":""}" data-x="s-go" data-to="${to}"${o.includes("off")?" disabled":""}>${l}</button>`;
+  if(r==="Editor")return '<span class="hint">故事和討論由學生和顧問編輯，你這邊只需要看。</span>';
+  const del=`<button type="button" class="link" data-x="s-del">${S.delS===s.id?"再按一次確認刪除":"刪除這個故事"}</button>`;
+  const draft=s.status==="學生填寫中"||s.status==="學生修改中", cm=has(S.cm);
+  if(r==="學生"){
+    if(draft)return `${miss.length?`<span class="why hint bad">還缺：${miss.join("、")}</span>`:""}${go("待顧問回饋","寫好了，交給顧問看",miss.length?"off":"")}<button type="button" class="btn sec" data-view="stories">先存著，之後再補</button>${del}`;
+    if(s.status==="待顧問回饋")return '<span class="hint">已經交給顧問，等顧問回覆。想到要補的可以直接改，內容會自動儲存。</span>';
+    return `<span class="why hint">${s.status==="可以用"?"顧問覺得這個故事可以用。":"顧問決定先不用這個故事。"}補了新內容的話，可以請顧問再看一次。</span>${go("待顧問回饋","我補了內容，請顧問再看","sec")}`;}
+  if(s.status==="待顧問回饋")return `<span class="why hint">${cm?"按「請學生補充」會把上面寫的 comment 一起送出。":"要請學生補充的話，先在討論寫下要補什麼。"}</span>${go("可以用","這個故事可以用")}${go("學生修改中","請學生補充","sec"+(cm?"":" off"))}${go("先不用","先不用","sec")}`;
+  if(draft)return `<span class="hint">現在在學生手上。你可以先留 comment，或直接改內容。</span>${del}`;
+  return `${go("學生修改中","請學生補充","sec"+(cm?"":" off"))}${s.status==="可以用"?go("先不用","改成先不用","sec"):go("可以用","改成可以用")}${del}`;
+}
+function viewStory(){
+  const s=story(), can=S.role!=="Editor", qs=TOPICS.filter(t=>s.topics.includes(t.n)), used=usedBy(s);
+  const edit=`<label class="fld"><span class="lb">用一句話說這個故事</span><input id="sf-title" data-sf="title" value="${esc(s.title)}" placeholder="例：把沒人來的社課變成要排隊"></label>
+   <div class="fld"><span class="lb">這個故事屬於哪些方向 <span class="opt">可以選好幾個</span></span><div class="opts">${TOPICS.map(t=>`<button type="button" data-x="s-topic" data-topic="${t.n}" aria-pressed="${s.topics.includes(t.n)}">${t.n}</button>`).join("")}</div></div>
+   ${qs.length?`<div class="note dir"><b>寫的時候可以回答這些問題</b>${qs.map(t=>esc(t.q)).join("<br>")}</div>`:""}
+   <label class="fld"><span class="lb">發生了什麼事</span><span class="tip">不用寫成文章，中文或英文都可以。把經過寫清楚：當時的狀況、你做了什麼、結果怎麼樣、你有什麼改變。</span><textarea id="sf-body" data-sf="body" rows="9">${esc(s.body)}</textarea></label>
+   <label class="fld"><span class="lb">希望學校從這個故事看到什麼 <span class="opt">可以之後再補</span></span><input id="sf-trait" data-sf="trait" value="${esc(s.trait)}" placeholder="例：主動解決問題"></label>`;
+  const read=`<dl><dt>方向</dt><dd>${esc(s.topics.join("、"))||"未選"}</dd>${has(s.trait)?`<dt>想呈現</dt><dd>${esc(s.trait)}</dd>`:""}</dl><div class="ref pre">${esc(s.body)||"還沒寫。"}</div>`;
+  const talk=s.comments.map(c=>`<div class="cm ${CLS[c.who]}"><div class="row"><span class="pill ${CLS[c.who]}">${esc(c.who)}</span><span class="hint num">${esc(c.at)}</span></div><div class="pre">${esc(c.text)}</div></div>`).join("")||'<p class="hint">還沒有留言。</p>';
+  const box=can?`${remind([...s.topics,"story","all"])}<label class="fld"><span class="lb">${S.role==="顧問"?"給學生的 comment":"回覆顧問"}</span><textarea id="s-cm" data-cm="1" rows="3" placeholder="${S.role==="顧問"?"例：補一個你記得最清楚的場景":"例：已經補上了，另外想問…"}">${esc(S.cm||"")}</textarea></label><div class="row"><button type="button" class="btn sec" id="s-say" data-x="s-say"${has(S.cm)?"":" disabled"}>送出留言</button></div>`:'<p class="hint">Editor 只需要看討論，不能留言或修改。</p>';
+  return `<div class="wrap"><button type="button" class="back" data-view="stories">← 回故事庫</button>
+  <div class="row sb"><h2>${esc(sTitle(s))}</h2>${spill(s)}</div>
+  <section class="sec"><h3>故事</h3>${can?edit:read}</section>
+  <section class="sec"><h3>討論 <small>${s.comments.length} 則</small></h3>${talk}${box}</section>
+  <section class="sec"><h3>用在哪些 essay <small>${used.length} 題</small></h3>${used.map(e=>`<div class="row sb"><span>${esc(eWhere(e))}：${esc(e.prompt)}</span>${epill(e)}</div>`).join("")||'<p class="hint">還沒有用在任何一題。顧問會在 Essay 頁分配。</p>'}</section></div>
+  <div class="bar" id="sbar">${sbar(s)}</div>`;
+}
+
+/* 所有學生（顧問）／我的學生（Editor）：一位學生一列 */
+function stat(st){return withStu(st.id,()=>{sync();syncEssays();
+  const r=S.role, es=vis(), by=who=>[...S.acts.filter(a=>turn(a)===who),...es.filter(e=>eturn(e)===who),...S.stories.filter(s=>sturn(s)===who)];
+  const old=l=>Math.max(-1,...l.map(x=>{const d=days(x);return d==null?-1:d;})), ch=S.acts.filter(a=>!a.skip&&chosen(a)), stu=by("學生"), edi=by("Editor");
+  return {mine:by(r).length,mA:S.acts.filter(a=>turn(a)===r).length,mE:es.filter(e=>eturn(e)===r).length,mS:S.stories.filter(s=>sturn(s)===r).length,
+    stu:stu.length,stuOld:old(stu),edi:edi.length,ediOld:old(edi),act:`${ch.filter(a=>stage(a)>=7).length}/${ch.length}`,es:`${es.filter(eDone).length}/${es.length}`,due:minDue(live())};});}
+function viewAll(){
+  const con=S.role==="顧問", list=myStudents().map(s=>({s,t:stat(s)})).sort((a,b)=>b.t.mine-a.t.mine);
+  const total=list.reduce((n,x)=>n+x.t.mine,0), late=list.filter(x=>x.t.stuOld>=7).length;
+  const wait=(n,d)=>n?`${n} 件${d>=0?` <span class="tag${d>=7?" bad":""}">最久 ${d} 天</span>`:""}`:'<span class="hint">沒有</span>';
+  const rows=list.map(({s,t})=>`<tr><td><button type="button" class="link" data-x="stu-go" data-id="${s.id}">${esc(s.name)}</button><br><span class="hint">${esc(s.year)} 申請</span></td>
+    <td>${t.mine?`<b>${t.mine} 件</b><br><span class="hint">${[t.mS&&"故事 "+t.mS,t.mA&&"活動 "+t.mA,t.mE&&"Essay "+t.mE].filter(Boolean).join(" · ")}</span>`:'<span class="hint">沒有</span>'}</td>
+    ${con?`<td>${wait(t.stu,t.stuOld)}</td><td>${wait(t.edi,t.ediOld)}</td>`:""}
+    <td class="num">${t.act}</td><td class="num">${t.es}</td><td class="num">${md(t.due)||"未填"}</td>
+    ${con?`<td><select data-assign="${s.id}" id="as-${s.id}" aria-label="${esc(s.name)}的 Editor"><option value="">還沒指定</option>${S.editors.map(e=>`<option value="${e.id}"${e.id===s.editor?" selected":""}>${esc(e.name)}</option>`).join("")}</select></td>
+    <td><button type="button" class="link" data-x="stu-sheet" data-id="${s.id}">全部資料</button></td>`:""}</tr>`).join("");
+  return `<div class="wrap wide"><div class="row"><h2>${con?"所有學生":"我的學生"} ${list.length} 位</h2>${con?'<button type="button" class="btn sec sm" data-view="people">管理名單</button>':""}<span class="tile">輪到你 <span class="num">${total}</span> 件</span>${con?`<span class="tile">學生手上放超過 7 天 <span class="num">${late}</span> 位</span>`:""}</div>
+  <p class="hint">${con?"只有你看得到這一頁。點學生名字進到他的待辦。學生之間互相看不到；Editor 只看得到配給自己的學生。":"這裡只有配給你的學生。點名字進到他的待辦。"}</p>
+  ${list.length?`<div class="scroll"><table class="dash"><thead><tr><th>學生</th><th>輪到你</th>${con?"<th>在學生手上</th><th>在 Editor 手上</th>":""}<th>活動定稿</th><th>Essay 定稿</th><th>最近截止</th>${con?"<th>Editor</th><th>轉出</th>":""}</tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty">還沒有配給你的學生。</div>'}</div>`;
+}
+
+/* 轉出用的文件內容：先排成一塊一塊（標題、段落、表格），畫面預覽和後端建立 Google 文件都用同一份。 */
+const TD='style="border:1px solid #999;padding:6px 8px;vertical-align:top"', TH='style="border:1px solid #999;padding:6px 8px;background:#eee;text-align:left"';
+const nl=s=>esc(s).replace(/\n/g,"<br>");
+const BK={h1:x=>({t:"h1",x}),h2:x=>({t:"h2",x}),h3:x=>({t:"h3",x}),p:(x,b)=>({t:"p",x:String(x??""),b:b||""}),tb:(head,rows,w)=>({t:"table",head,rows:rows.map(r=>r.map(c=>String(c??""))),w})};
+const blocksHtml=bs=>bs.map(b=>b.t==="table"
+  ?`<table style="border-collapse:collapse;width:100%;table-layout:fixed"><tr>${b.head.map((h,i)=>`<th ${TH.slice(0,-1)};width:${b.w?b.w[i]:Math.round(100/b.head.length)}%">${esc(h)}</th>`).join("")}</tr>${b.rows.map(r=>`<tr>${r.map(c=>`<td ${TD}>${nl(c)}</td>`).join("")}</tr>`).join("")}</table>`
+  :b.t==="p"?`<p>${b.b?`<b>${esc(b.b)}</b>`:""}${nl(b.x)}</p>`:`<${b.t}>${esc(b.x)}</${b.t}>`).join("");
+const actMeta=a=>[a.type,gtxt(a),a.org,a.role,has(a.hpw)&&"每週 "+a.hpw+" 小時",has(a.wpy)&&"每年 "+a.wpy+" 週",a.level].filter(Boolean).join("，");
+function blocksActs(){const st=cur(), l=S.acts.filter(a=>stage(a)===5);
+  const keys=a=>[...(inUC(a)?["ucName","ucExtra","ucDraft"]:[]),...(isAct(a)?["caPos","caOrg","caDraft"]:isHon(a)?["caOrg"]:[])].filter(k=>has(a[k]));
+  const out=[BK.h1(st.name+"　Activities 潤稿用"),BK.p("給 Editor：請把修改後的文字寫在最右邊「Editor 修改」那一欄，左邊的學生稿請不要動。每一格含空格不能超過「字元上限」。內容已由顧問確認，只需要調整語言。")];
+  l.forEach((a,i)=>{out.push(BK.h2((i+1)+". "+title(a)),BK.p(actMeta(a)),BK.tb(["欄位","字元上限","學生稿","Editor 修改"],keys(a).map(k=>[LBL[k],LIM[k],a[k],""]),[16,8,38,38]),BK.p(a.facts,"學生記錄的事實（參考用，不用改）："));
+    if(has(a.elig))out.push(BK.p(a.elig,"參賽資格與規模："));
+    const dir=[has(a.angleUC)&&"UC 版－"+a.angleUC,has(a.angleCA)&&"Common App 版－"+a.angleCA].filter(Boolean).join("；");if(dir)out.push(BK.p(dir,"顧問希望凸顯："));});
+  return out;}
+function blocksSheet(){const st=cur(), es=vis(), L=live(), D=S.schools.filter(s=>s.drop);
+  const ord=k=>byRank(k).slice(0,CAP[k]).map((a,i)=>`${i+1}. ${title(a)}`).join("\n")||"還沒有項目", ok=k=>S.rankOK[k]?"":"（還沒確定）";
+  const out=[BK.h1(st.name+"　申請資料總表"),BK.p(`${st.year} 申請　Editor：${edName(st.editor)}　轉出日期：${today()}`),
+    BK.h2(`選校（${L.length} 所）`),BK.tb(["學校","申請方式","定位","截止日"],L.map(s=>[sname(s),s.plan,s.tier,md(s.due)||"未填"]),[46,18,18,18])];
+  if(D.length)out.push(BK.p(D.map(sname).join("、"),"不申請："));
+  out.push(BK.h2(`Essay（${es.length} 題）`),BK.tb(["學校或系統","截止","題目","上限","題型","故事","狀態"],es.map(e=>[eWhere(e),md(eDue(e)),e.prompt,e.limit,e.type,sById(e.story)?sTitle(sById(e.story)):"",e.status||"還沒開始"]),[16,8,22,7,17,16,14]));
+  out.push(BK.h2(`故事庫（${S.stories.length} 個）`));
+  if(!S.stories.length)out.push(BK.p("還沒有故事。"));
+  S.stories.forEach(s=>{out.push(BK.h3(`${sTitle(s)}（${s.status}）`),BK.p((s.topics.join("、")||"未選")+(has(s.trait)?"　想呈現："+s.trait:""),"方向："),BK.p(s.body));
+    s.comments.forEach(c=>out.push(BK.p(c.text,`${c.who} ${c.at}：`)));});
+  out.push(BK.h2("活動順序"),BK.tb(["UC"+ok("uc"),"Common App Activities"+ok("act"),"Common App Honors"+ok("hon")],[[ord("uc"),ord("act"),ord("hon")]],[34,33,33]),BK.h2(`活動（${S.acts.length} 項）`));
+  S.acts.forEach(a=>{const s=stage(a);
+    out.push(BK.h3(title(a)),BK.p(actMeta(a)),BK.p((s===0?"只留紀錄":s===9?"已填入系統":STEPS[s-1][0]+"（"+STEPS[s-1][1]+"）")+(picked(a).length?"　放進："+picked(a).join("、"):""),"進度："));
+    if(has(a.facts))out.push(BK.p(a.facts,"事實："));
+    const r=[["UC 名稱",a.ucName,""],["UC 補充說明",a.ucExtra,""],["UC 描述",a.ucDraft,a.ucFinal],["Common App 職位",a.caPos,""],["Common App 組織或標題",a.caOrg,""],["Common App 描述",a.caDraft,a.caFinal]].filter(x=>has(x[1])||has(x[2]));
+    if(r.length)out.push(BK.tb(["欄位","學生稿","定稿"],r,[18,41,41]));});
+  return out;}
+function paper(kind,head,intro,blocks,empty){
+  const g=S.gd&&S.gd.kind===kind?S.gd:null, url=cur()[kind==="acts"?"actDoc":"sheetDoc"];
+  const msg=!g?"":g.state==="busy"?'<p class="hint" role="status">正在建立 Google 文件，大約需要十秒…</p>'
+    :g.state==="ok"?`<div class="flash"><span>已建立「${esc(g.title)}」${g.shared&&g.shared.length?"，並分享給"+esc(g.shared.join("、")):""}。</span></div>`
+    :`<p class="hint bad">沒有建立成功：${esc(g.msg||"請稍後再試")}。也可以先按「複製整份」，貼到新的 Google 文件。</p>`;
+  return `<div class="wrap wide"><button type="button" class="back" data-view="${kind==="acts"?"activities":"all"}">← 回上一頁</button><h2>${head}</h2><p class="hint">${intro}</p>
+  ${empty?`<div class="empty">${empty}</div>`:`<div class="row"><button type="button" class="btn" data-x="gdoc" data-kind="${kind}"${g&&g.state==="busy"?" disabled":""}>轉成 Google 文件</button>${kind==="sheet"?'<button type="button" class="btn sec" data-x="print">列印</button>':""}<button type="button" class="btn sec" data-x="copy-doc">複製整份</button>${okUrl(url)?`<a class="btn sec" href="${esc(url)}" target="_blank" rel="noopener">打開轉出的文件</a>`:""}</div>${msg}
+  <div class="paper" id="paper">${blocksHtml(blocks)}</div>`}</div>`;}
+function viewHandoff(){return paper("acts","轉成給 Editor 的文件","把顧問看過、等潤稿的活動整理成一份 Google 文件，交給還不習慣用這個系統的 Editor。學生稿已經帶好，不用再抄一次。建立後會自動分享給這位學生的 Editor。",blocksActs(),S.acts.some(a=>stage(a)===5)?"":"現在沒有等 Editor 潤稿的活動。顧問看完稿、按「交給 Editor」之後，這裡才會有內容。");}
+function viewSheet(){return paper("sheet",esc(cur().name)+"的全部資料","只有顧問可以轉出。可以直接列印，或轉成 Google 文件留存。",blocksSheet(),"");}
+
+/* 名單：只有顧問看得到。學生和 Editor 用這裡登記的 Google 帳號登入。 */
+function viewPeople(){
+  const eds=S.editors, list=S.students.slice().sort((a,b)=>(a.archived?1:0)-(b.archived?1:0)||a.id-b.id);
+  const edOpt=v=>'<option value="">還沒指定</option>'+eds.map(e=>`<option value="${esc(e.id)}"${e.id===v?" selected":""}>${esc(e.name)}</option>`).join("");
+  const rows=list.map(s=>`<div class="ppl${s.archived?" off":""}">
+    <input id="pf-name-${s.id}" data-pf="name" data-id="${s.id}" value="${esc(s.name)}" placeholder="學生姓名" aria-label="學生姓名">
+    <input id="pf-year-${s.id}" data-pf="year" data-id="${s.id}" value="${esc(s.year)}" placeholder="2028" inputmode="numeric" aria-label="申請年度">
+    <input class="wide2" id="pf-email-${s.id}" data-pf="email" data-id="${s.id}" type="email" value="${esc(s.email)}" placeholder="學生的 Google 帳號" aria-label="學生的 Google 帳號">
+    <select data-assign="${s.id}" id="pe-${s.id}" aria-label="${esc(s.name)}的 Editor">${edOpt(s.editor)}</select>
+    <button type="button" class="link" data-x="p-arch" data-id="${s.id}">${s.archived?"取消封存":"封存"}</button></div>`).join("");
+  const edRows=eds.map(e=>`<div class="row sb gone"><span>${esc(e.name)} <span class="hint">${esc(e.id)}</span></span><button type="button" class="link" data-x="ed-del" data-email="${esc(e.id)}">${S.delEd===e.id?"再按一次確認移除":"移除"}</button></div>`).join("");
+  return `<div class="wrap wide"><div class="row sb"><h2>名單</h2><button type="button" class="btn sec" data-x="p-add"${S.adding?" disabled":""}>＋ 新增學生</button></div>
+  <p class="hint">學生和 Editor 要用這裡登記的 Google 帳號才登得進來；沒登記的帳號登入後什麼都看不到。學校發的 Google 帳號可能被學校擋下，建議登記個人 Gmail。</p>
+  ${S.peopleMsg?`<div class="flash bad"><span>${esc(S.peopleMsg)}</span></div>`:""}
+  <h3 class="sec-h">學生</h3>
+  ${list.length?`<div class="ppl-head"><span>姓名</span><span>申請年度</span><span>學生的 Google 帳號</span><span>Editor</span><span></span></div>${rows}`:'<div class="empty">還沒有學生。按「新增學生」，填上姓名和他的 Google 帳號。</div>'}
+  <p class="hint">封存的學生不能再登入，資料會留著，可以取消封存。</p>
+  <h3 class="sec-h">Editor</h3>
+  ${edRows||'<p class="hint">還沒有 Editor。</p>'}
+  <div class="ppl" style="grid-template-columns:minmax(110px,1fr) minmax(190px,1.5fr) auto">
+    <input id="ed-name" placeholder="Editor 的名字" aria-label="Editor 的名字"><input id="ed-email" type="email" placeholder="Editor 的 Google 帳號" aria-label="Editor 的 Google 帳號">
+    <button type="button" class="btn sec sm" data-x="ed-add">加入</button></div>
+  <h3 class="sec-h">給學生和 Editor 的網址</h3>
+  <p><span id="site-url">${esc(location.origin+location.pathname)}</span> <button type="button" class="copy" data-copy="${esc(location.origin+location.pathname)}">複製</button></p></div>`;
+}
+function viewOutput(){
+  const head=(n,a)=>`<div class="row sb"><b>${n}. ${esc(title(a))}</b><span class="row">${pill(a)}${stage(a)===8?`<button type="button" class="copy" data-filled="${a.id}">標記已填入</button>`:stage(a)<7?'<span class="tag bad">還沒定稿</span>':""}</span></div>`;
+  const list=(k,sys)=>`<h3 class="sec-h">${LIST[k]} <span class="tag${S.rankOK[k]?"":" bad"}">${S.rankOK[k]?"順序已確定":"顧問還沒確定順序，先不要貼"}</span></h3>`+(byRank(k).slice(0,CAP[k]).map((a,i)=>`<div class="out">${head(i+1,a)}${outLines(a,sys)}</div>`).join("")||'<p class="hint">還沒有項目。</p>');
+  return `<div class="wrap wide"><h2>貼進系統</h2><p class="hint">依顧問排的順序列出，UC 和 Common App 的順序各自獨立。有定稿就顯示定稿，沒有就顯示學生稿。</p>
+  ${list("hon","hon")}${list("act","act")}${list("uc","uc")}</div>`;
+}
+/* 排順序：三份清單各排各的，拖把手或按箭頭 */
+function viewRanking(){
+  const k=S.rankTab, can=S.role==="顧問", items=byRank(k), pending=items.filter(a=>stage(a)<7).length;
+  const text=a=>k==="uc"?(a.ucFinal||a.ucDraft):k==="act"?(a.caFinal||a.caDraft):a.caOrg;
+  const tabs=Object.keys(LIST).map(x=>`<button type="button" class="chip" data-rtab="${x}" aria-pressed="${x===k}">${LIST[x]} ${S.rank[x].length}/${CAP[x]}${S.rankOK[x]?"，已確定":""}</button>`).join("");
+  const lis=items.map((a,i)=>`<li data-id="${a.id}">${can?'<span class="grip" data-drag="1" aria-hidden="true">⋮⋮</span>':""}
+    <div class="rk-body"><div class="row sb"><b>${esc(title(a))}</b>${stage(a)<7?pill(a):'<span class="pill ok">已定稿</span>'}</div><p class="rk-text">${esc(text(a))||'<span class="hint">還沒寫</span>'}</p></div>
+    ${can?`<span class="mv"><button type="button" data-mv="-1" data-id="${a.id}" aria-label="往上移"${i===0?" disabled":""}>↑</button><button type="button" data-mv="1" data-id="${a.id}" aria-label="往下移"${i===items.length-1?" disabled":""}>↓</button></span>`:""}</li>`).join("");
+  return `<div class="wrap"><h2>排順序</h2>
+  <p class="hint">${can?"等 Editor 潤完、學生確認定稿後再排，比較看得出哪幾項寫得最好。拖左邊的把手，或按右邊的箭頭。UC 和 Common App 各排各的，互不影響。":"順序由顧問決定，這裡只能看。"}</p>
+  <div class="row">${tabs}</div>
+  ${items.length?`<ol class="rank cap${CAP[k]}" data-list="${k}">${lis}</ol>`:'<div class="empty">這份清單還沒有項目。</div>'}
+  ${items.length>CAP[k]?`<p class="hint bad">超過 ${CAP[k]} 項。紅色虛線以下的不會放進申請。</p>`:""}</div>
+  ${can&&items.length?`<div class="bar"><span class="why hint${!S.rankOK[k]&&pending?" bad":""}">${S.rankOK[k]?"這份順序已經確定。再調整的話要重新確定。":pending?`還有 ${pending} 項沒定稿，建議等全部定稿再確定。`:"全部都定稿了，可以確定順序。"}</span><button type="button" class="btn" data-rankok="${k}"${S.rankOK[k]?" disabled":""}>${LIST[k]} 的順序確定了</button></div>`:""}`;
+}
+
+const store={get:k=>{try{return localStorage.getItem(k);}catch(_){return null;}},set:(k,v)=>{try{localStorage.setItem(k,v);}catch(_){}},del:k=>{try{localStorage.removeItem(k);}catch(_){}}};
+/* 每次畫面更新後：記住目前看的是哪位學生，並把有變動的欄位排進背景儲存 */
+function save(){store.set("desk-ui",JSON.stringify({cur:S.cur}));queueSync();}
+function resetUI(){Object.assign(S,{sel:null,story:null,editE:null,delE:null,delS:null,docErr:null,docEdit:null,cm:"",eFilter:"all",obj:false,del:null,gd:null});}
+/* 目前選的學生不在看得到的名單裡時，換到第一位；回傳看得到幾位 */
+function fixWho(){const l=myStudents();if(l.length&&!l.some(s=>s.id===S.cur)){S.cur=l[0].id;resetUI();if(S.view==="task"||S.view==="story")S.view="home";}return l.length;}
+const ICONS={all:"M4 5h16M4 12h16M4 19h16",people:"M8 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2 20c0-3.3 2.7-6 6-6s6 2.7 6 6M17 11a3 3 0 100-6M22 20c0-2.8-2-5-4.5-5.7",
+ home:"M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2",activities:"M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 2.8 1.1-6.1L3.2 9.4l6.1-.8z",
+ ranking:"M8 6h12M8 12h12M8 18h12M3 5v2M3 11v2M3 17v2",stories:"M3 5.5c3-1 6-1 9 1 3-2 6-2 9-1v13c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6.5v13",
+ schools:"M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18",essays:"M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6",output:"M9 4h6v3H9zM7 5H5v16h14V5h-2M9 12l2 2 4-4"};
+const ico=d=>`<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+function render(){
+  if(!S||!S.me)return;
+  const r=S.role, n=fixWho(), own=isOwner();
+  if(r==="學生"&&["all","sheet","people"].includes(S.view))S.view="home";
+  if(r==="Editor"&&["sheet","handoff","people"].includes(S.view))S.view="home";
+  if(!n&&!["all","people"].includes(S.view))S.view=own?"people":"all";
+  if(S.view==="story"&&!story())S.view="stories";
+  if(n){sync();syncEssays();}
+  const navCur={story:"stories",task:"",handoff:"activities",sheet:"all"}[S.view]??S.view;
+  const top=[r!=="學生"&&["all",r==="Editor"?"我的學生":"所有學生"],own&&["people","名單"]].filter(Boolean);
+  const per=n?[["home","待辦"],["activities","活動"],r==="顧問"&&["ranking","排順序"],["stories","故事庫"],["schools","選校"],["essays","Essay"],["output","貼進系統"]].filter(Boolean):[];
+  const link=([v,t])=>`<a href="#${v}" data-view="${v}"${v===navCur?' aria-current="page"':""}>${ico(ICONS[v])}<span>${t}</span></a>`;
+  const nav=$("#nav"), had=document.activeElement&&nav.contains(document.activeElement)?document.activeElement.dataset.view:"";
+  nav.innerHTML=top.map(link).join("")+(top.length&&per.length?'<span class="sep"></span>':"")+per.map(link).join("");
+  if(had){const a=nav.querySelector(`a[data-view="${had}"]`);if(a)a.focus();}
+  const st=cur(), opts=l=>l.map(s=>`<option value="${s.id}"${s.id===S.cur?" selected":""}>${esc(s.name)||"（還沒填姓名）"}</option>`).join("");
+  $("#who").innerHTML=r==="學生"?`<span>${esc(st.name)}${has(st.year)?` · ${esc(st.year)} 申請`:""}</span>`
+    :`<span>${esc(S.me.name||S.me.email)}（${r==="顧問"?"顧問":"Editor"}）</span>${n&&!["all","people"].includes(S.view)?`<label>目前的學生 <select data-stu="1" id="stu-sel">${opts(myStudents())}</select></label>`:""}`;
+  const f=S.flash?`<div class="wrap" style="padding-bottom:14px"><div class="flash${S.flash.bad?" bad":""}"><span>${esc(S.flash.msg)}</span></div></div>`:"";
+  const m=$("#view"), y=m.scrollTop, key=[S.view,S.cur,S.sel,S.story,S.eFilter].join(":");
+  m.innerHTML=f+{home:viewHome,task:viewTask,activities:viewActivities,ranking:viewRanking,essays:viewEssays,schools:viewSchools,output:viewOutput,stories:viewStories,story:viewStory,all:viewAll,handoff:viewHandoff,sheet:viewSheet,people:viewPeople}[S.view]();
+  m.scrollTop=key===lastKey?y:0; lastKey=key;
+  save();
+}
+function route(){const v=location.hash.slice(1);if(["home","activities","ranking","essays","schools","output","stories","all","people"].includes(v))S.view=v;}
+
+/* 每個按鈕做的事：改狀態，回到待辦，並提示下一步輪到誰 */
+function go(name){
+  const a=act(), to=(st,msg,role)=>{a.status=st;a.at=today();S.flash={msg,role};S.view="home";};
+  if(name==="new"){const id=Math.max(0,...S.acts.map(x=>x.id))+1;S.acts.push(Object.assign(blank(id),{at:today()}));S.sel=id;S.view="task";return;}
+  if(!a) return;
+  if(name==="del"){if(S.del===a.id){S.acts=S.acts.filter(x=>x.id!==a.id);S.del=null;S.view="home";S.flash={msg:"已刪除。"};}else S.del=a.id;return;}
+  if(name==="facts") to("待顧問回饋","已交給顧問。顧問會決定這一項放進哪個系統、排第幾。","顧問");
+  if(name==="picked") to("學生填寫中","已交回學生寫稿。","學生");
+  if(name==="skip"){a.skip=true;S.view="home";S.flash={msg:"這一項改成只留紀錄，不進申請流程。"};}
+  if(name==="unskip"){a.skip=false;a.status="待顧問回饋";a.at=today();}
+  if(name==="handin") to("待顧問回饋","已交給顧問看稿。","顧問");
+  if(name==="back"){a.stuNote="";to("學生修改中","已退回學生修改。","學生");}
+  if(name==="toeditor"){a.fbUC="";a.fbCA="";a.stuNote="";to("待 Editor 潤稿","已交給 Editor 潤稿。","Editor");}
+  if(name==="tostudent") to("待學生確認","定稿已交回學生確認。","學生");
+  if(name==="confirm"){a.status="定稿";a.at=today();a.stuNote="";S.obj=false;S.flash={msg:"已定稿。下面可以直接複製，貼進申請系統。"};}
+  if(name==="object"){S.obj=false;to("待顧問回饋","已退回給顧問，顧問會看到你寫的問題。","顧問");}
+  if(name==="filled") to("已填入系統","這一項完成了。","");
+  if(name==="pull"){a.caDraft=a.ucDraft;}
+}
+
+/* Essay、選校、故事、學生切換的按鈕。回傳值是畫完之後要把游標放進去的欄位 id。 */
+function doX(d){
+  const id=+d.id, e=S.essays.find(x=>x.id===id), s=story();
+  const start=x=>{if(!x.status){x.status="學生填寫中";x.at=today();}};
+  const post=x=>{if(has(S.cm)){const text=S.cm.trim();x.comments.push({who:S.role,at:mdNow(),text});S.cm="";sendComment(x.id,text);}};
+  switch(d.x){
+    case "e-filter": S.eFilter=d.f;S.view="essays";S.editE=null;break;
+    case "doc-save": {const el=document.getElementById("doc-"+id), v=(el?el.value:"").trim();
+      if(!e)break; if(okUrl(v)){e.doc=v;S.docErr=null;S.docEdit=null;start(e);}else{S.docErr=id;S.docTry=v;return "doc-"+id;} break;}
+    case "doc-edit": S.docEdit=id;S.docErr=null;return "doc-"+id;
+    case "doc-cancel": S.docEdit=null;S.docErr=null;break;
+    case "doc-same": {const f=S.essays.find(x=>x.id===+d.from);if(e&&f){e.doc=f.doc;S.docErr=null;S.docEdit=null;start(e);}break;}
+    case "e-go": {if(!e)break;e.status=d.to;e.at=today();const who=eturn(e);
+      S.flash={msg:{"待顧問回饋":"已交給顧問。","學生修改中":"已退回學生修改。要改什麼請寫在 Google Doc 裡。","待 Editor 潤稿":"已交給 Editor 潤稿。","待學生確認":"已交回學生確認。","定稿":"已定稿。貼進申請系統後，回來按「已貼進申請系統」。","已填入系統":"這一題完成了。"}[d.to],role:who&&who!==S.role?who:""};break;}
+    case "e-add": {const n={id:nextId(S.essays),sys:"",sid:null,prompt:"",limit:"",type:"",story:null,status:"",doc:"",at:""}, [k,v]=d.g.split(":");
+      if(k==="sys")n.sys=v;else n.sid=+v; S.essays.push(n);S.editE=n.id;S.delE=null;return "ef-prompt-"+n.id;}
+    case "e-edit": S.editE=id;S.delE=null;break;
+    case "e-done": S.editE=null;S.delE=null;break;
+    case "e-del": if(S.delE===id){S.essays=S.essays.filter(x=>x.id!==id);S.editE=null;S.delE=null;}else S.delE=id;break;
+    case "sch-add": {const n={id:nextId(S.schools),name:"",plan:"RD",tier:"Target",due:"",drop:false,noSupp:false};S.schools.push(n);return "sc-name-"+n.id;}
+    case "sch-drop": school(id).drop=true;break;
+    case "sch-back": school(id).drop=false;break;
+    case "sch-nosupp": school(id).noSupp=true;break;
+    case "s-open": S.story=id;S.view="story";S.cm="";S.delS=null;break;
+    case "s-new": {const n={id:nextId(S.stories),title:"",body:"",trait:"",topics:d.topic?[d.topic]:[],status:"學生填寫中",at:today(),comments:[]};
+      S.stories.push(n);S.story=n.id;S.view="story";S.cm="";S.delS=null;return "sf-title";}
+    case "s-topic": if(s)s.topics=s.topics.includes(d.topic)?s.topics.filter(t=>t!==d.topic):[...s.topics,d.topic];break;
+    case "s-say": if(s)post(s);break;
+    case "s-go": {if(!s)break;post(s);s.status=d.to;s.at=today();const who=sturn(s);
+      S.flash={msg:{"待顧問回饋":"已交給顧問看。","學生修改中":"已請學生補充，學生會看到你的 comment。","可以用":"這個故事標成可以用，之後在 Essay 頁可以分配給題目。","先不用":"這個故事先不用，內容和討論都會留著。"}[d.to],role:who&&who!==S.role?who:""};
+      S.view=S.role==="學生"?"home":"stories";break;}
+    case "s-del": if(!s)break;if(S.delS===s.id){S.essays.forEach(x=>{if(x.story===s.id)x.story=null;});S.stories=S.stories.filter(x=>x.id!==s.id);S.delS=null;S.view="stories";S.flash={msg:"故事已刪除。"};}else S.delS=s.id;break;
+    case "p-add": addStudent();break;
+    case "p-arch": {const st=S.students.find(x=>x.id===id);if(st)st.archived=!st.archived;break;}
+    case "ed-add": addEditor();break;
+    case "ed-del": if(S.delEd===d.email){S.delEd=null;delEditor(d.email);}else S.delEd=d.email;break;
+    case "signout": signOut();break;
+    case "print": document.body.classList.add("print-paper");window.print();setTimeout(()=>document.body.classList.remove("print-paper"),800);break;
+    case "stu-go": S.cur=id;resetUI();S.view="home";break;
+    case "stu-sheet": S.cur=id;resetUI();S.view="sheet";break;
+  }
+  return "";
+}
+/* 複製整份文件：先試帶格式的複製，不行就幫忙選取，讓使用者自己按複製 */
+async function copyRich(el,btn){if(!el)return;
+  const say=m=>{btn.textContent=m;setTimeout(()=>{btn.textContent="複製整份";},2600);};
+  try{await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([el.innerHTML],{type:"text/html"}),"text/plain":new Blob([el.innerText],{type:"text/plain"})})]);say("已複製，到 Google 文件貼上");}
+  catch(_){try{const r=document.createRange();r.selectNodeContents(el);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);say(document.execCommand("copy")?"已複製，到 Google 文件貼上":"已選取，請按 Ctrl+C 或 ⌘C");}catch(_){say("請自己選取後複製");}}
+}
+
+/* ───── 和後端連線 ─────
+   後端是 Google Apps Script。POST 不加任何標頭（瀏覽器會當成 text/plain），這樣跨網域呼叫才不會被擋。 */
+const CFG=window.DESK_CONFIG||{}, TOKEN_KEY="desk-token", ROLE={owner:"顧問",editor:"Editor",student:"學生"};
+async function api(a,p){
+  let res;
+  try{res=await fetch(CFG.api,{method:"POST",body:JSON.stringify(Object.assign({a,t:store.get(TOKEN_KEY)||""},p||{}))});}
+  catch(_){const e=new Error("連不上伺服器，請檢查網路後再試");e.code="network";throw e;}
+  let d; try{d=await res.json();}catch(_){const e=new Error("伺服器回應看不懂，請稍後再試");e.code="network";throw e;}
+  if(d.error){const e=new Error(d.error.msg||"發生錯誤");e.code=d.error.code;e.email=d.error.email;throw e;}
+  return d;
+}
+
+/* ───── 背景儲存 ─────
+   畫面先改，再把「哪一筆的哪些欄位變了」送到後端。shadow 記的是後端目前有的內容。 */
+const SYNC={shadow:{},q:[],busy:false,timer:0};
+const FIELDS={acts:Object.keys(blank(0)).filter(k=>k!=="id"),essays:["sys","sid","prompt","limit","type","story","status","doc","at"],stories:["title","body","trait","topics","status","at"],schools:["name","plan","tier","due","drop","noSupp"]};
+const STU=["name","year","email","editor","archived","rank","rankOK"], ESSAY_F={student:["status","doc","at"],editor:["status","at"]};
+const pickF=(o,l)=>{const r={};l.forEach(k=>{r[k]=o[k]===undefined?"":o[k];});return r;};
+function snap(st){const o={_:JSON.stringify(pickF(st,STU))};for(const k in FIELDS){o[k]={};st[k].forEach(it=>{o[k][it.id]=JSON.stringify(pickF(it,FIELDS[k]));});}return o;}
+/* 這個身分能不能送出這筆修改（後端也會再擋一次） */
+function mayWrite(k,op){const r=S.me.role;if(r==="owner")return true;if(k==="acts")return !(op.del&&r==="editor");if(k==="stories")return r==="student";if(k==="essays")return !op.create&&!op.del;return false;}
+function diff(){const ops=[];
+  for(const st of S.students){const sh=SYNC.shadow[st.id];if(!sh)continue;
+    for(const k in FIELDS){const seen={};
+      for(const it of st[k]){seen[it.id]=1;const now=pickF(it,FIELDS[k]),was=sh[k][it.id]?JSON.parse(sh[k][it.id]):null;let f={};
+        for(const x of FIELDS[k])if(!was||JSON.stringify(now[x])!==JSON.stringify(was[x]))f[x]=now[x];
+        if(k==="essays"&&S.me.role!=="owner")f=Object.fromEntries(Object.entries(f).filter(([x])=>ESSAY_F[S.me.role].includes(x)));
+        const op={k,sid:st.id,id:it.id,f};if(!was)op.create=true;
+        if(Object.keys(f).length&&mayWrite(k,op))ops.push(op);}
+      for(const id in sh[k])if(!seen[id]){const op={k,sid:st.id,id:+id,del:true};if(mayWrite(k,op))ops.push(op);}}
+    if(S.me.role==="owner"){const now=pickF(st,STU),was=JSON.parse(sh._),f={};for(const x of STU)if(JSON.stringify(now[x])!==JSON.stringify(was[x]))f[x]=now[x];if(Object.keys(f).length)ops.push({k:"student",sid:st.id,f});}
+    SYNC.shadow[st.id]=snap(st);}
+  return ops;}
+function setSync(state){const el=$("#sync");if(!el)return;SYNC.state=state;el.className="sync"+(state==="offline"?" bad":"");el.textContent={ok:"已儲存",saving:"儲存中…",offline:"還沒存好，會自動重試"}[state]||"";}
+function queueSync(){if(!S||!S.me)return;
+  for(const op of diff()){const same=!op.del&&SYNC.q.find(x=>!x.del&&x.k===op.k&&x.sid===op.sid&&x.id===op.id);
+    if(same){Object.assign(same.f,op.f);if(op.create)same.create=true;}else SYNC.q.push(op);}
+  if(SYNC.q.length){setSync(SYNC.state==="offline"?"offline":"saving");clearTimeout(SYNC.timer);SYNC.timer=setTimeout(flush,900);}}
+async function flush(){if(SYNC.busy||!SYNC.q.length)return;SYNC.busy=true;clearTimeout(SYNC.timer);
+  const batch=SYNC.q.splice(0,SYNC.q.length);
+  try{const r=await api("save",{ops:batch});SYNC.busy=false;
+    if(r.rejected&&r.rejected.length){S.flash={msg:"有 "+r.rejected.length+" 項修改沒有存進去："+r.rejected[0].msg,bad:true};await refresh(true);}
+    if(SYNC.q.length)flush();else setSync("ok");}
+  catch(e){SYNC.busy=false;if(e.code==="auth"){signedOut(e.message);return;}
+    SYNC.q.unshift(...batch);setSync("offline");SYNC.timer=setTimeout(flush,6000);}}
+/* 重新讀一次後端的資料。正在打字或還有東西沒存時先不讀，免得蓋掉手上的修改。 */
+async function refresh(force){if(SYNC.busy||SYNC.q.length)return;
+  const ae=document.activeElement;if(!force&&ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;
+  try{const d=await api("load");if(SYNC.busy||SYNC.q.length)return;apply(d);render();}
+  catch(e){if(e.code==="auth")signedOut(e.message);else setSync("offline");}}
+function apply(d){S.me=d.me;S.role=ROLE[d.me.role];S.editors=d.editors||[];S.reminders=d.reminders||null;if(d.topics&&d.topics.length)TOPICS=d.topics;
+  S.students=d.students;SYNC.shadow={};
+  S.students.forEach(st=>{st.acts.forEach(a=>{const b=blank(a.id);for(const k in b)if(a[k]===undefined||a[k]===null)a[k]=b[k];});st.stories.forEach(s=>{s.comments=s.comments||[];});SYNC.shadow[st.id]=snap(st);});
+  setSync("ok");}
+
+/* ───── 會直接呼叫後端的動作 ───── */
+async function sendComment(storyId,text){try{await api("comment",{sid:S.cur,storyId,text});}catch(e){if(e.code==="auth"){signedOut(e.message);return;}S.flash={msg:"留言沒有送出："+e.message,bad:true};await refresh(true);render();}}
+async function exportDoc(kind){const st=cur(),acts=kind==="acts",title=st.name+(acts?"－Activities 潤稿用 ":"－申請資料總表 ")+today();
+  S.gd={kind,state:"busy"};render();
+  try{const r=await api("exportDoc",{sid:st.id,kind,title,blocks:acts?blocksActs():blocksSheet()});st[acts?"actDoc":"sheetDoc"]=r.url;S.gd={kind,state:"ok",title,shared:r.shared};}
+  catch(e){if(e.code==="auth"){signedOut(e.message);return;}S.gd={kind,state:"err",msg:e.message};}
+  render();}
+async function addStudent(){if(S.adding)return;S.adding=true;render();
+  try{const r=await api("addStudent",{});const st={id:r.id,name:"",year:"",email:"",editor:"",archived:false,actDoc:"",sheetDoc:"",rank:{uc:[],act:[],hon:[]},rankOK:{uc:false,act:false,hon:false},acts:[],essays:[],stories:[],schools:[]};
+    S.students.push(st);SYNC.shadow[st.id]=snap(st);S.adding=false;render();const n=document.getElementById("pf-name-"+st.id);if(n)n.focus();}
+  catch(e){S.adding=false;if(e.code==="auth"){signedOut(e.message);return;}S.peopleMsg="沒有新增成功："+e.message;render();}}
+async function addEditor(){const name=($("#ed-name")||{}).value||"",email=(($("#ed-email")||{}).value||"").trim().toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){S.peopleMsg="請填 Editor 的 Google 帳號，例如 name@gmail.com。";render();const n=$("#ed-email");if(n)n.focus();return;}
+  try{const r=await api("setEditor",{email,name:name.trim()||email});S.editors=S.editors.filter(e=>e.id!==r.editor.id).concat([r.editor]);S.peopleMsg="";render();}
+  catch(e){if(e.code==="auth"){signedOut(e.message);return;}S.peopleMsg="沒有加入成功："+e.message;render();}}
+async function delEditor(email){
+  try{await api("delEditor",{email});S.editors=S.editors.filter(e=>e.id!==email);S.students.forEach(st=>{if(st.editor===email){st.editor="";SYNC.shadow[st.id]=snap(st);}});render();}
+  catch(e){if(e.code==="auth"){signedOut(e.message);return;}S.peopleMsg="沒有移除成功："+e.message;render();}}
+
+document.addEventListener("click",e=>{
+  if(!S||!S.me)return;
+  const t=e.target.closest("button,a"); if(!t) return;
+  const d=t.dataset;
+  if(d.copy!==undefined){const done=m=>{t.textContent=m;setTimeout(()=>t.textContent="複製",1400);};
+    try{navigator.clipboard.writeText(d.copy).then(()=>done("已複製"),()=>done("請手動選取"));}catch(_){done("請手動選取");}return;}
+  if(d.x){
+    if(d.x==="copy-doc"){copyRich($("#paper"),t);return;}
+    if(d.x==="gdoc"){exportDoc(d.kind);return;}
+    if(!["s-topic","doc-edit","doc-cancel","s-say"].includes(d.x))S.flash=null;
+    S.del=null;if(d.x!=="ed-del")S.delEd=null;if(d.x!=="p-add"&&d.x!=="ed-add")S.peopleMsg="";const fid=doX(d);if(!S)return;render();
+    if(fid){const n=document.getElementById(fid);if(n)n.focus();}
+    return;}
+  if(!(d.role||d.view||d.sel||d.go||d.filled||d.fill||d.reset||d.set||d.g||d.obj||d.rtab||d.rankok||d.mv)) return;
+  if(!(d.set||d.g||d.fill||d.obj||d.go==="pull"||d.go==="del"||d.rankok)) S.flash=null;
+  if(d.go!=="del") S.del=null;
+  const a=act();
+  if(d.view){S.view=d.view;S.obj=false;S.editE=null;S.gd=null;if(d.view==="essays")S.eFilter="all";}
+  else if(d.sel){S.sel=+d.sel;S.view="task";S.obj=false;}
+  else if(d.go) go(d.go);
+  else if(d.filled){S.acts.find(x=>x.id===+d.filled).status="已填入系統";}
+  else if(d.fill){a[d.fill]=a[d.src];}
+  else if(d.obj){S.obj=d.obj==="1";}
+  else if(d.set==="uc"){a.uc=d.val==="true";}
+  else if(d.set){a[d.set]=a[d.set]===d.val&&d.set!=="caKind"?"":d.val;}
+  else if(d.rtab){S.rankTab=d.rtab;}
+  else if(d.mv){const k=S.rankTab,l=S.rank[k],i=l.indexOf(+d.id),j=i+(+d.mv);if(i>=0&&j>=0&&j<l.length){[l[i],l[j]]=[l[j],l[i]];S.rankOK[k]=false;}}
+  else if(d.rankok){sync();S.rankOK[d.rankok]=true;const left=Object.keys(LIST).filter(k=>S.rank[k].length&&!S.rankOK[k]);
+    S.flash=left.length?{msg:`${LIST[d.rankok]} 的順序確定了。還沒確定的：${left.map(k=>LIST[k]).join("、")}。`}:{msg:"三份順序都確定了，定稿的項目會回到學生的待辦，可以開始貼。",role:"學生"};}
+  else if(d.g){const g=+d.g;a.grades=a.grades.includes(g)?a.grades.filter(x=>x!==g):[...a.grades,g].sort((x,y)=>x-y);}
+  render();
+  if(d.go==="new"){const n=$("#f-name");if(n)n.focus();}
+  if(d.obj==="1"){const n=$("#f-stuNote");if(n)n.focus();}
+});
+document.addEventListener("input",e=>{
+  const el=e.target;
+  const ds=el.dataset;
+  if(ds.stu){S.cur=+el.value;resetUI();if(S.view==="task"||S.view==="story")S.view="home";S.flash=null;render();return;}
+  if(ds.pf){const st=S.students.find(x=>x.id===+ds.id);if(st){st[ds.pf]=el.value;save();}return;}
+  if(ds.assign){const st=S.students.find(x=>x.id===+ds.assign);if(st)st.editor=el.value;render();return;}
+  if(ds.docin!==undefined)return;
+  if(ds.sf){const s=story();if(!s)return;s[ds.sf]=el.value;if(ds.sf==="title"){const h=$(".wrap h2");if(h)h.textContent=sTitle(s);}const b=$("#sbar");if(b)b.innerHTML=sbar(s);save();return;}
+  if(ds.cm){S.cm=el.value;const s=story(),b=$("#sbar"),say=$("#s-say");if(b&&s)b.innerHTML=sbar(s);if(say)say.disabled=!has(S.cm);save();return;}
+  if(ds.sch){const s=school(+ds.id);if(!s)return;s[ds.sch]=el.value;const m=$("#sch-sum");if(m)m.innerHTML=schSum();save();return;}
+  if(ds.ef){const x=S.essays.find(y=>y.id===+ds.id);if(!x)return;const k=ds.ef;x[k]=k==="limit"?(el.value===""?"":+el.value):k==="story"?(el.value===""?null:+el.value):el.value;if(k==="status")x.at=today();save();return;}
+  const k=el.dataset.f, a=act(); if(!k||!a) return;
+  a[k]=el.type==="number"?(el.value===""?"":+el.value):el.value;
+  if(LIM[k]){const len=el.value.length,c=$("#c-"+k);
+    if(c){c.className="cnt"+(len>LIM[k]?" over":"");c.querySelector("i").style.width=Math.min(100,Math.round(len/LIM[k]*100))+"%";c.querySelector(".t").textContent=cntText(k,len);c.querySelector(".num").textContent=len+"/"+LIM[k];}
+    el.classList.toggle("over-field",len>LIM[k]);}
+  if(k==="name"){const h=$(".wrap h2");if(h)h.textContent=title(a);}
+  const b=$("#bar"); if(b) b.innerHTML=bar(a);
+  save();
+});
+document.addEventListener("change",e=>{
+  const ds=e.target.dataset;
+  if(!(ds.f==="ucCat"||ds.sch==="plan"||(ds.ef&&e.target.tagName==="SELECT"))) return;
+  setTimeout(()=>{const id=document.activeElement&&document.activeElement.id;render();const n=id&&document.getElementById(id);if(n)n.focus();},0);
+});
+/* 在文件連結的格子按 Enter，等於按「存連結」 */
+document.addEventListener("keydown",e=>{const k=e.target.dataset&&e.target.dataset.docin;if(e.key!=="Enter"||e.isComposing||!k)return;e.preventDefault();const b=document.querySelector(`[data-x="doc-save"][data-id="${k}"]`);if(b)b.click();});
+/* 拖曳排序：按住把手上下拖，放開後存進該清單的順序 */
+let drag=null;
+document.addEventListener("pointerdown",e=>{const h=e.target.closest("[data-drag]");if(!h)return;const li=h.closest("li");drag={li,ul:li.parentElement};li.classList.add("dragging");try{h.setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();});
+document.addEventListener("pointermove",e=>{if(!drag)return;
+  const next=[...drag.ul.children].find(x=>x!==drag.li&&e.clientY<x.getBoundingClientRect().top+x.offsetHeight/2)||null;
+  if(next!==drag.li.nextElementSibling)drag.ul.insertBefore(drag.li,next);});
+function endDrag(){if(!drag)return;const k=drag.ul.dataset.list,ids=[...drag.ul.children].map(x=>+x.dataset.id);
+  if(ids.join()!==S.rank[k].join()){S.rank[k]=ids;S.rankOK[k]=false;}drag=null;render();}
+document.addEventListener("pointerup",endDrag);document.addEventListener("pointercancel",endDrag);
+addEventListener("hashchange",()=>{if(S&&S.me){route();render();}});
+/* ───── 登入與啟動 ───── */
+const EMPTY={id:0,name:"",year:"",editor:"",acts:[],essays:[],stories:[],schools:[],rank:{uc:[],act:[],hon:[]},rankOK:{uc:false,act:false,hon:false}};
+const fresh=()=>bind({me:null,role:"學生",cur:0,view:"home",sel:null,story:null,flash:null,del:null,obj:false,rankTab:"uc",eFilter:"all",editE:null,delE:null,delS:null,delEd:null,docErr:null,docTry:"",docEdit:null,cm:"",gd:null,adding:false,peopleMsg:"",editors:[],students:[],reminders:null});
+function gateMsg(t,bad){const el=$("#gate-msg");el.textContent=t||"";el.className="hint"+(bad?" bad":"");}
+let gisTries=0, gisReady=false, cidAsked=false;
+/* Google 用戶端 ID：config.js 有寫就用，沒有就問後端（寫在試算表 Settings 分頁），問到後記在這台裝置 */
+let CLIENT=CFG.clientId||store.get("desk-client")||"";
+async function askClient(){cidAsked=true;gateMsg("準備登入按鈕…");
+  try{const d=await api("config");if(d.clientId){CLIENT=d.clientId;store.set("desk-client",CLIENT);gateMsg("");gis();}else gateMsg("網站還沒設定完成：試算表 Settings 分頁的 CLIENT_ID 還是空的。",true);}
+  catch(e){gateMsg(e.code==="not_configured"?"網站還沒設定完成：後端還沒執行 setup。":e.message+"。重新整理頁面可以再試一次。",true);}}
+function showGate(msg,bad){$("#gate").hidden=false;$("#side").hidden=true;$("#view").hidden=true;gateMsg(msg,bad);gis();}
+/* 畫出 Google 的登入按鈕。Google 的元件還沒載入時，每半秒再試一次。 */
+function gis(){
+  if(gisReady)return;
+  if(!CFG.api){gateMsg("網站還沒設定完成（還沒填後端網址）。",true);return;}
+  if(!CLIENT){if(!cidAsked)askClient();return;}
+  /* 用記住的 ID 先畫按鈕，同時問後端有沒有換過；換過就記新的並重新載入 */
+  if(!CFG.clientId&&!cidAsked){cidAsked=true;const used=CLIENT;api("config").then(d=>{if(d.clientId&&d.clientId!==used){store.set("desk-client",d.clientId);location.reload();}}).catch(()=>{});}
+  if(!(window.google&&google.accounts&&google.accounts.id)){if(++gisTries<40)setTimeout(gis,500);else gateMsg("Google 登入元件載入不了，請檢查網路或關掉會擋 Google 的外掛後重新整理。",true);return;}
+  google.accounts.id.initialize({client_id:CLIENT,callback:r=>login(r.credential),ux_mode:"popup",auto_select:false});
+  google.accounts.id.renderButton($("#gbtn"),{theme:"filled_blue",size:"large",shape:"rectangular",text:"signin_with",locale:"zh_TW",width:260});
+  gisReady=true;
+}
+async function login(idToken){gateMsg("登入中…");
+  try{const d=await api("login",{idToken});store.set(TOKEN_KEY,d.token);await boot();}
+  catch(e){if(e.code==="bad_token")store.del("desk-client");gateMsg(e.code==="not_invited"?`${e.email} 還沒有被加入名單。請把這個帳號告訴顧問，或改用顧問登記的那個 Google 帳號。`:e.message,true);}}
+function signedOut(msg){store.del(TOKEN_KEY);S=null;clearInterval(pollTimer);showGate(msg||"");}
+async function signOut(){try{await flush();await api("logout");}catch(_){}
+  try{google.accounts.id.disableAutoSelect();}catch(_){}
+  signedOut("已登出。");}
+let pollTimer=0;
+async function boot(){
+  if(!store.get(TOKEN_KEY)){showGate("");return;}
+  $("#gate").hidden=false;gateMsg("載入中…");
+  let d; try{d=await api("load");}catch(e){if(e.code==="auth"){store.del(TOKEN_KEY);showGate("");}else showGate(e.message+"。重新整理頁面可以再試一次。",true);return;}
+  S=fresh();apply(d);
+  try{const ui=JSON.parse(store.get("desk-ui")||"{}");if(ui.cur)S.cur=ui.cur;}catch(_){}
+  S.view=S.me.role==="student"?"home":S.me.role==="owner"&&!S.students.length?"people":"all";
+  route();
+  $("#gate").hidden=true;$("#side").hidden=false;$("#view").hidden=false;
+  render();
+  clearInterval(pollTimer);pollTimer=setInterval(()=>{if(!document.hidden)refresh();},45000);
+}
+addEventListener("focus",()=>{if(S&&S.me)refresh();});
+/* 離開頁面時，把還沒送出的修改用瀏覽器的背景傳送送走 */
+addEventListener("pagehide",()=>{if(S&&S.me&&SYNC.q.length&&navigator.sendBeacon){navigator.sendBeacon(CFG.api,JSON.stringify({a:"save",t:store.get(TOKEN_KEY)||"",ops:SYNC.q.splice(0,SYNC.q.length)}));}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&S&&S.me&&SYNC.q.length)flush();});
+window.__deskLogin=login; /* 自動測試用：直接帶登入憑證進來 */
+boot();
+</script>
+</body>
+</html>
